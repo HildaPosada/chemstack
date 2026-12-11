@@ -45,6 +45,25 @@ CidOrQuery = Annotated[
 ]
 
 
+def _safety_sentence(name: str, ghs: dict[str, Any]) -> str:
+    if not ghs.get("has_ghs_data"):
+        return f"PubChem has no GHS classification on file for {name}."
+    hazards = ghs["main_hazards"]
+    parts = [f"{name}: signal word {ghs['signal_word'] or 'none'}"]
+    if hazards:
+        parts.append("main hazards " + "; ".join(hazards))
+    else:
+        parts.append("no hazard reported by most sources")
+    sentence = ", ".join(parts) + f" (basis: {ghs['main_hazards_basis']})."
+    if ghs["stricter_sources"]:
+        sentence += (
+            f" Stricter classification ({ghs['strictest_signal_word']}) from: "
+            + ", ".join(ghs["stricter_sources"])
+            + "; see all_hazards for every code and who reports it."
+        )
+    return sentence
+
+
 def _not_found(query: str, exc: Exception) -> dict[str, Any]:
     return {
         "found": False,
@@ -128,9 +147,10 @@ async def compound_properties(query: CidOrQuery) -> dict[str, Any]:
 @mcp.tool(
     title="Summarize GHS safety hazards",
     description=(
-        "Get the GHS hazard classification for a compound from PubChem: signal word, "
-        "pictograms and hazard statements (H codes), merged across reporting sources. "
-        "Accepts a CID or any compound query. Not a replacement for a Safety Data Sheet."
+        "Get the GHS hazard classification for a compound from PubChem. Leads with the "
+        "majority view (hazards most companies report to ECHA, with percentages), then "
+        "lists each reporting source separately and flags sources that classify it more "
+        "strictly. Accepts a CID or any compound query. Not a replacement for a Safety Data Sheet."
     ),
 )
 async def safety_summary(query: CidOrQuery) -> dict[str, Any]:
@@ -146,6 +166,7 @@ async def safety_summary(query: CidOrQuery) -> dict[str, Any]:
         "query": query,
         "cid": cid,
         "name": props["title"],
+        "summary": _safety_sentence(props["title"] or query, ghs),
         **ghs,
         "disclaimer": (
             "Aggregated from public GHS notifications in PubChem. Always check the "

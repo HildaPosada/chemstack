@@ -47,7 +47,8 @@ async def test_safety(name, cid, formula, mw):
     out = await server.safety_summary(name)
     assert out["has_ghs_data"]
     assert out["signal_word"] in ("Warning", "Danger")
-    assert any(h.startswith("H302") for h in out["hazard_statements"])
+    assert any(h.startswith("H302") for h in out["main_hazards"])
+    assert out["summary"].startswith(out["name"])
 
 
 async def test_lookup_by_cas_and_smiles():

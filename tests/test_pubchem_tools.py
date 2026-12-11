@@ -68,7 +68,8 @@ ASPIRIN_GHS = {
                                         "Name": "GHS Hazard Statements",
                                         "Value": {
                                             "StringWithMarkup": [
-                                                {"String": "H302 (99.6%): Harmful if swallowed [Warning Acute toxicity, oral]"}
+                                                {"String": "H302 (95.6%): Harmful if swallowed [Warning Acute toxicity, oral]"},
+                                                {"String": "H315 (20.6%): Causes skin irritation [Warning Skin corrosion/irritation]"}
                                             ]
                                         },
                                     },
@@ -78,10 +79,11 @@ ASPIRIN_GHS = {
                                         "Value": {
                                             "StringWithMarkup": [
                                                 {"String": "H302: Harmful if swallowed [Warning Acute toxicity, oral]"},
-                                                {"String": "H315: Causes skin irritation [Warning Skin corrosion/irritation]"},
+                                                {"String": "H360: May damage fertility or the unborn child [Danger Reproductive toxicity]"},
                                             ]
                                         },
                                     },
+                                    {"ReferenceNumber": 2, "Name": "Signal", "Value": {"StringWithMarkup": [{"String": "Danger"}]}},
                                 ],
                             }
                         ],
@@ -91,7 +93,7 @@ ASPIRIN_GHS = {
         ],
         "Reference": [
             {"ReferenceNumber": 1, "SourceName": "European Chemicals Agency (ECHA)"},
-            {"ReferenceNumber": 2, "SourceName": "Hazardous Substances Data Bank (HSDB)"},
+            {"ReferenceNumber": 2, "SourceName": "NITE-CMC"},
         ],
     }
 }
@@ -202,14 +204,33 @@ async def test_old_smiles_property_names_fallback():
 
 
 @pytest.mark.asyncio
-async def test_safety_summary_merges_sources(mock_pubchem):
+async def test_safety_summary_majority_view(mock_pubchem):
     out = await server.safety_summary("aspirin")
     assert out["signal_word"] == "Warning"
     assert out["pictograms"] == ["Irritant"]
-    codes = [h.split(":")[0].split(" ")[0] for h in out["hazard_statements"]]
-    assert codes == ["H302", "H315"]
-    assert out["reporting_sources"] == ["European Chemicals Agency (ECHA)", "Hazardous Substances Data Bank (HSDB)"]
+    assert out["main_hazards"] == ["H302: Harmful if swallowed"]
+    assert out["strictest_signal_word"] == "Danger"
+    assert out["stricter_sources"] == ["NITE-CMC"]
+    codes = {h["code"]: h for h in out["all_hazards"]}
+    assert list(codes) == ["H302", "H315", "H360"]
+    assert codes["H302"]["echa_percent"] == pytest.approx(95.6)
+    assert codes["H302"]["reported_by"] == ["European Chemicals Agency (ECHA)", "NITE-CMC"]
+    assert codes["H360"]["echa_percent"] is None
+    assert "Stricter classification (Danger) from: NITE-CMC" in out["summary"]
     assert out["source_url"].endswith("#section=GHS-Classification")
+
+
+def test_parse_hazard_variants():
+    h = pubchem._parse_hazard("H302 (95.6%): Harmful if swallowed [Warning Acute toxicity, oral]")
+    assert (h["code"], h["percent"], h["statement"]) == ("H302", 95.6, "Harmful if swallowed")
+    assert h["hazard_class"] == "Warning Acute toxicity, oral"
+    h2 = pubchem._parse_hazard("H302+H312: Harmful if swallowed or in contact with skin")
+    assert h2["code"] == "H302+H312" and h2["percent"] is None and h2["hazard_class"] is None
+
+
+def test_no_ghs_record():
+    out = pubchem.parse_ghs({})
+    assert out["sources"] == [] and out["signal_word"] is None
 
 
 @pytest.mark.asyncio

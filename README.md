@@ -12,7 +12,7 @@ Built for [Agent Stack 48](https://lablab.build/ai-hackathons/agent-stack-48-ai-
 | --- | --- | --- |
 | `compound_lookup` | a name, CAS number, SMILES string or PubChem CID | CID, formula, molecular weight, IUPAC name, SMILES, InChIKey, CAS numbers, synonyms |
 | `compound_properties` | a CID or any compound query | XLogP, polar surface area, hydrogen bond donors and acceptors, rotatable bonds, heavy atoms, Lipinski rule of 5 verdict |
-| `safety_summary` | a CID or any compound query | GHS signal word, pictograms and hazard statements merged across reporting sources |
+| `safety_summary` | a CID or any compound query | a one line summary, the majority GHS view with ECHA percentages, each reporting source separately, and stricter classifications flagged |
 
 Every result includes `source_url`, a PubChem page a person can open to verify it.
 
@@ -71,7 +71,7 @@ AI agent ──MCP──> ChemStack server ──HTTPS──> PubChem PUG REST /
 
 * Queries are classified as a CID, CAS number, SMILES string or name, then resolved to a PubChem CID.
 * Responses are cached in memory for six hours and requests to each host are spaced out, so a live demo never trips PubChem's rate limit.
-* GHS data from different reporting sources is merged: hazard statements are deduplicated by H code and the strongest signal word wins.
+* GHS sources disagree, so ChemStack never flattens them. It leads with the majority view (hazards at least half of companies report to ECHA, with the percentage), lists every source separately, and flags any source that classifies the compound more strictly. Aspirin, for example, is mainly H302 (harmful if swallowed, 95.6% of ECHA notifications), while Japan's NITE-CMC classifies it as Danger.
 * Values are computed by PubChem, not measured, and safety data does not replace a supplier's Safety Data Sheet. ChemStack says so in its answers.
 
 ## Tests

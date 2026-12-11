@@ -44,11 +44,20 @@ class CachedClient:
         self._transport = transport
         self._timeout = timeout
         self._client: httpx.AsyncClient | None = None
+        self._loop: asyncio.AbstractEventLoop | None = None
         self._cache: dict[tuple, tuple[float, Any]] = {}
         self._last_call: dict[str, float] = {}
         self._locks: dict[str, asyncio.Lock] = {}
 
     def _get_client(self) -> httpx.AsyncClient:
+        # A connection pool belongs to the event loop that opened it. If the
+        # loop has changed (a new asyncio.run, or a new test), start a fresh
+        # pool and fresh locks instead of reusing dead connections.
+        loop = asyncio.get_running_loop()
+        if self._loop is not loop:
+            self._client = None
+            self._locks = {}
+            self._loop = loop
         if self._client is None or self._client.is_closed:
             self._client = httpx.AsyncClient(
                 transport=self._transport,
@@ -59,6 +68,7 @@ class CachedClient:
         return self._client
 
     async def _throttle(self, host: str) -> None:
+        self._get_client()  # refreshes locks if the event loop changed
         lock = self._locks.setdefault(host, asyncio.Lock())
         async with lock:
             interval = MIN_INTERVAL.get(host, DEFAULT_INTERVAL)

@@ -20,7 +20,14 @@ COMPOUND_PAGE = "https://pubchem.ncbi.nlm.nih.gov/compound/{cid}"
 CAS_RE = re.compile(r"^\d{2,7}-\d{2}-\d$")
 SMILES_CHARS_RE = re.compile(r"^[A-Za-z0-9@+\-\[\]\(\)\\/=#%.:*$]+$")
 SMILES_HINT_RE = re.compile(r"[=#\[\]\(\)@/\\]")
-HCODE_RE = re.compile(r"^(H\d{3}[A-Za-z]*(?:\+H\d{3}[A-Za-z]*)*)")
+# "H302 (95.6%): Harmful if swallowed [Warning Acute toxicity, oral]"
+HAZARD_RE = re.compile(
+    r"^(?P<code>H\d{3}[A-Za-z]*(?:\+H\d{3}[A-Za-z]*)*)"
+    r"(?:\s*\((?P<pct>[\d.]+)%\))?\s*:?\s*"
+    r"(?P<text>.*?)\s*(?:\[(?P<cls>[^\]]*)\])?\s*$"
+)
+SIGNAL_RANK = {None: 0, "Warning": 1, "Danger": 2}
+MAJORITY_PERCENT = 50.0
 
 # PubChem renamed its SMILES properties in 2025 (CanonicalSMILES became
 # ConnectivitySMILES, IsomericSMILES became SMILES). Ask for the new names
@@ -214,49 +221,110 @@ def _pictograms(value: dict[str, Any]) -> list[str]:
     return names
 
 
+def _parse_hazard(text: str) -> dict[str, Any]:
+    m = HAZARD_RE.match(text)
+    if not m:
+        return {"code": text, "statement": text, "hazard_class": None, "percent": None}
+    pct = m.group("pct")
+    return {
+        "code": m.group("code"),
+        "statement": m.group("text") or None,
+        "hazard_class": m.group("cls"),
+        "percent": float(pct) if pct else None,
+    }
+
+
 def parse_ghs(record: dict[str, Any]) -> dict[str, Any]:
-    """Merge the GHS classification blocks that different sources report."""
+    """Summarise GHS data per reporting source, then build a majority view.
+
+    Sources disagree. ECHA aggregates company notifications and gives the share
+    of companies reporting each hazard; government sources such as Japan's
+    NITE-CMC give one stricter classification. Flattening them into one list
+    would make a mostly harmless compound look dangerous, so each source is
+    kept separate and the headline uses the majority view.
+    """
     root = record.get("Record", {})
-    references = {r.get("ReferenceNumber"): r.get("SourceName") for r in root.get("Reference", [])}
+    references = {r.get("ReferenceNumber"): r.get("SourceName") or "Unknown source" for r in root.get("Reference", [])}
 
-    pictograms: list[str] = []
-    signals: set[str] = set()
-    hazards: dict[str, str] = {}
-    source_names: list[str] = []
-
+    by_source: dict[str, dict[str, Any]] = {}
     for section in _walk_sections(root.get("Section", [])):
         if section.get("TOCHeading") != "GHS Classification":
             continue
         for info in section.get("Information", []):
             name = info.get("Name", "")
             value = info.get("Value", {})
-            source = references.get(info.get("ReferenceNumber"))
-            if source and source not in source_names:
-                source_names.append(source)
+            source = references.get(info.get("ReferenceNumber"), "Unknown source")
+            entry = by_source.setdefault(source, {"source": source, "signal_word": None, "pictograms": [], "hazards": {}})
             if name.startswith("Pictogram"):
                 for p in _pictograms(value):
-                    if p not in pictograms:
-                        pictograms.append(p)
+                    if p not in entry["pictograms"]:
+                        entry["pictograms"].append(p)
             elif name == "Signal":
-                signals.update(_strings(value))
+                for word in _strings(value):
+                    if SIGNAL_RANK.get(word, 0) > SIGNAL_RANK.get(entry["signal_word"], 0):
+                        entry["signal_word"] = word
             elif name == "GHS Hazard Statements":
                 for text in _strings(value):
-                    match = HCODE_RE.match(text)
-                    code = match.group(1) if match else text
-                    hazards.setdefault(code, text)
+                    h = _parse_hazard(text)
+                    entry["hazards"].setdefault(h["code"], h)
 
-    if "Danger" in signals:
-        signal = "Danger"
-    elif "Warning" in signals:
-        signal = "Warning"
+    sources = []
+    merged: dict[str, dict[str, Any]] = {}
+    for entry in by_source.values():
+        if not (entry["hazards"] or entry["pictograms"] or entry["signal_word"]):
+            continue
+        codes = sorted(entry["hazards"])
+        sources.append({
+            "source": entry["source"],
+            "signal_word": entry["signal_word"],
+            "pictograms": entry["pictograms"],
+            "hazard_codes": codes,
+        })
+        for code in codes:
+            h = entry["hazards"][code]
+            m = merged.setdefault(code, {
+                "code": code,
+                "statement": h["statement"],
+                "hazard_class": h["hazard_class"],
+                "echa_percent": None,
+                "reported_by": [],
+            })
+            m["reported_by"].append(entry["source"])
+            if h["percent"] is not None:
+                m["echa_percent"] = h["percent"]
+            m["statement"] = m["statement"] or h["statement"]
+            m["hazard_class"] = m["hazard_class"] or h["hazard_class"]
+
+    hazards = [merged[k] for k in sorted(merged)]
+    echa = next((s for s in sources if "ECHA" in s["source"] or "European Chemicals Agency" in s["source"]), None)
+
+    if echa:
+        basis = "ECHA company notifications, hazards reported by at least half of companies"
+        majority = [h for h in hazards if h["echa_percent"] is not None and h["echa_percent"] >= MAJORITY_PERCENT]
+        signal = echa["signal_word"]
+        pictograms = echa["pictograms"]
+    elif sources:
+        first = sources[0]
+        basis = f"{first['source']} classification"
+        majority = [h for h in hazards if first["source"] in h["reported_by"]]
+        signal = first["signal_word"]
+        pictograms = first["pictograms"]
     else:
-        signal = None
+        basis, majority, signal, pictograms = None, [], None, []
+
+    strictest = max((s["signal_word"] for s in sources), key=lambda w: SIGNAL_RANK.get(w, 0), default=None)
+    stricter_sources = [s["source"] for s in sources if SIGNAL_RANK.get(s["signal_word"], 0) > SIGNAL_RANK.get(signal, 0)]
 
     return {
         "signal_word": signal,
         "pictograms": pictograms,
-        "hazard_statements": [hazards[k] for k in sorted(hazards)],
-        "reporting_sources": source_names,
+        "main_hazards": [f"{h['code']}: {h['statement']}" for h in majority],
+        "main_hazards_basis": basis,
+        "strictest_signal_word": strictest,
+        "stricter_sources": stricter_sources,
+        "all_hazards": hazards,
+        "sources": sources,
+        "reporting_sources": [s["source"] for s in sources],
     }
 
 
@@ -266,7 +334,9 @@ async def get_ghs(cid: int, client: CachedClient | None = None) -> dict[str, Any
     try:
         record = await client.get_json(url, params={"heading": "GHS Classification"})
     except NotFound:
-        return {"signal_word": None, "pictograms": [], "hazard_statements": [], "reporting_sources": [], "has_ghs_data": False}
+        parsed = parse_ghs({})
+        parsed["has_ghs_data"] = False
+        return parsed
     parsed = parse_ghs(record)
-    parsed["has_ghs_data"] = bool(parsed["hazard_statements"] or parsed["pictograms"] or parsed["signal_word"])
+    parsed["has_ghs_data"] = bool(parsed["sources"])
     return parsed
