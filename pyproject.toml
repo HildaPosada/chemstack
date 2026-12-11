@@ -10,7 +10,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-asyncio>=0.23"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "rdkit"]
 
 [project.scripts]
 chemstack = "chemstack.server:main"
@@ -20,7 +20,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["chemstack"]
+packages = ["chemstack", "chemstack.sandbox_job"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "strict"

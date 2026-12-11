@@ -12,13 +12,14 @@ from __future__ import annotations
 import argparse
 import logging
 import os
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
 from mcp.server.mcpserver import MCPServer
 
 from . import __version__, ncbi, pubchem, uniprot
+from .sandcovery import SandboxError, get_runner
 from .env import load_dotenv
 from .http import NotFound
 
@@ -36,7 +37,10 @@ compound_properties or safety_summary. Safety data comes from public GHS
 notifications and does not replace the supplier's Safety Data Sheet.
 Biology: protein_lookup (UniProt) explains what a protein does and which diseases
 it is linked to; gene_search (NCBI Gene) gives the gene's location, summary and
-how many PubMed articles cite it. Both default to human; pass organism to change it."""
+how many PubMed articles cite it. Both default to human; pass organism to change it.
+Computation: run_chem_analysis runs RDKit in an isolated Sandcovery sandbox to compare
+molecules (similarity), test for a substructure, compute descriptors such as QED, or
+draw structures. The first call can take about a minute while the sandbox is set up."""
 
 mcp = MCPServer(
     name="ChemStack",
@@ -265,6 +269,83 @@ async def gene_search(
         **found["best"],
         "other_matches": found["others"],
         "source": "NCBI Gene",
+    }
+
+
+MAX_MOLECULES = 20
+
+
+async def _to_smiles(item: str) -> dict[str, Any]:
+    """Use a SMILES string as given; resolve names, CAS numbers and CIDs through PubChem."""
+    text = item.strip()
+    if pubchem.classify_query(text) == "smiles":
+        return {"input": text, "label": text if len(text) <= 24 else text[:21] + "...", "smiles": text, "cid": None, "source_url": None}
+    match = await pubchem.resolve_cid(text)
+    props = await pubchem.get_properties(match["cid"])
+    smiles = props["smiles"] or props["connectivity_smiles"]
+    if not smiles:
+        raise NotFound(f"PubChem has no SMILES for '{text}'.")
+    return {
+        "input": text,
+        "label": props["title"] or text,
+        "smiles": smiles,
+        "cid": props["cid"],
+        "source_url": pubchem.compound_url(props["cid"]),
+    }
+
+
+@mcp.tool(
+    title="Run a chemistry analysis in a sandbox",
+    description=(
+        "Run RDKit on a list of molecules inside an isolated Sandcovery sandbox. "
+        "analysis='similarity' ranks how alike the molecules are (Morgan fingerprints, Tanimoto), "
+        "comparing everything to the first molecule; 'substructure' tests each molecule for a SMARTS "
+        "pattern; 'descriptors' computes properties including QED drug likeness, Lipinski and Veber; "
+        "'draw' returns SVG structure drawings, highlighting a pattern if given. Molecules can be "
+        "names, CAS numbers, CIDs or SMILES. The first call may take about a minute to set up the sandbox."
+    ),
+)
+async def run_chem_analysis(
+    molecules: Annotated[list[str], Field(description="1 to 20 molecules: names (ibuprofen), CAS numbers, PubChem CIDs or SMILES. For similarity, put the reference molecule first.")],
+    analysis: Annotated[Literal["similarity", "substructure", "descriptors", "draw"], Field(description="Which analysis to run.")] = "descriptors",
+    pattern: Annotated[str | None, Field(description="SMARTS or SMILES pattern for substructure (required) or to highlight in draw, e.g. c1ccccc1 (benzene ring) or C(=O)[OH] (carboxylic acid).")] = None,
+) -> dict[str, Any]:
+    items = [m for m in molecules if m and m.strip()]
+    if not items:
+        return {"found": False, "message": "Give at least one molecule."}
+    if len(items) > MAX_MOLECULES:
+        return {"found": False, "message": f"Give at most {MAX_MOLECULES} molecules per call."}
+    if analysis == "similarity" and len(items) < 2:
+        return {"found": False, "message": "Similarity needs at least two molecules."}
+    if analysis == "substructure" and not (pattern and pattern.strip()):
+        return {"found": False, "message": "Substructure needs a pattern, for example c1ccccc1 (benzene ring) or C(=O)[OH] (carboxylic acid)."}
+
+    resolved, unresolved = [], []
+    for item in items:
+        try:
+            resolved.append(await _to_smiles(item))
+        except NotFound as exc:
+            unresolved.append({"input": item, "message": str(exc)})
+    if not resolved:
+        return {"found": False, "message": "None of the molecules were found in PubChem.", "unresolved": unresolved}
+
+    job = {
+        "analysis": analysis,
+        "pattern": pattern.strip() if pattern else None,
+        "molecules": [{"label": r["label"], "smiles": r["smiles"]} for r in resolved],
+    }
+    try:
+        result = await get_runner().run_job(job)
+    except SandboxError as exc:
+        return {"found": False, "message": str(exc), "molecules": resolved}
+
+    return {
+        "found": True,
+        "analysis": analysis,
+        "molecules": resolved,
+        "unresolved": unresolved,
+        **result,
+        "source": "RDKit computed in a Sandcovery sandbox; structures from PubChem where names were given",
     }
 
 

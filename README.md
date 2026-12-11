@@ -15,10 +15,9 @@ Built for [Agent Stack 48](https://lablab.build/ai-hackathons/agent-stack-48-ai-
 | `safety_summary` | a CID or any compound query | a one line summary, the majority GHS view with ECHA percentages, each reporting source separately, and stricter classifications flagged |
 | `protein_lookup` | a gene symbol or protein name, plus an organism (default human) | UniProt accession, function, linked diseases with OMIM IDs, subcellular location, length, number of solved 3D structures |
 | `gene_search` | a gene symbol or keyword, plus an organism (default human) | NCBI Gene ID, full name, aliases, chromosome location, NCBI summary, OMIM IDs, number of linked PubMed articles |
+| `run_chem_analysis` | 1 to 20 molecules (names, CAS numbers, CIDs or SMILES) and an analysis | RDKit results computed in an isolated [Sandcovery](https://www.sandcovery.com) sandbox: `similarity` (Tanimoto on Morgan fingerprints), `substructure` (SMARTS matching), `descriptors` (QED, Lipinski, Veber and more) or `draw` (SVG structures) |
 
-Every result includes `source_url`, a PubChem, UniProt or NCBI page a person can open to verify it.
-
-Coming next in this build: `run_chem_analysis`, which runs RDKit inside a short lived [Sandcovery](https://www.sandcovery.com) sandbox.
+Every lookup includes `source_url`, a PubChem, UniProt or NCBI page a person can open to verify it. Every computation reports the sandbox it ran in.
 
 ## Quick start
 
@@ -49,7 +48,7 @@ python -m chemstack.server --http --host 0.0.0.0 --port 8000
 claude mcp add chemstack -- python -m chemstack.server
 ```
 
-Then ask something like: *"What are the GHS hazards of caffeine, and is ibuprofen within Lipinski's rule of 5? Cite your sources."* or *"What does BRCA1 do, which diseases is it linked to, and how much has been published on it?"*
+Then ask something like: *"What are the GHS hazards of caffeine, and is ibuprofen within Lipinski's rule of 5? Cite your sources."* or *"What does BRCA1 do, which diseases is it linked to, and how much has been published on it?"* or *"Which of naproxen, aspirin and caffeine is structurally closest to ibuprofen?"*
 
 ## Configuration
 
@@ -57,7 +56,8 @@ Copy `.env.example` to `.env` and fill in the keys you have. ChemStack reads `.e
 
 | Variable | Used for |
 | --- | --- |
-| `SANDCOVERY_API_KEY` | running chemistry code in sandboxes (`run_chem_analysis`) |
+| `SANDCOVERY_API_KEY` | running RDKit in sandboxes (`run_chem_analysis`) |
+| `CHEMSTACK_SANDBOX_TTL` | optional, sandbox lifetime in seconds (default 1800) |
 | `NCBI_API_KEY` | raises the NCBI limit for `gene_search` from 3 to 10 requests a second |
 | `GEMINI_API_KEY` | the Gemini demo agent |
 
@@ -69,12 +69,15 @@ Copy `.env.example` to `.env` and fill in the keys you have. ChemStack reads `.e
 AI agent ──MCP──> ChemStack server ──HTTPS──> PubChem (PUG REST, PUG View)
                      │                 ├──────> UniProt REST (reviewed entries)
                      │                 └──────> NCBI E-utilities (Gene, PubMed links)
-                     └─ caches every response and spaces requests per host
+                     ├─ caches every response and spaces requests per host
+                     └──HTTPS──> Sandcovery sandbox (Amazon EC2 via Sandcovery routing)
+                                   └─ fixed RDKit script, molecules passed as JSON data
 ```
 
 * Queries are classified as a CID, CAS number, SMILES string or name, then resolved to a PubChem CID.
 * Responses are cached in memory for six hours and requests to each host are spaced out, so a live demo never trips PubChem's rate limit.
 * GHS sources disagree, so ChemStack never flattens them. It leads with the majority view (hazards at least half of companies report to ECHA, with the percentage), lists every source separately, and flags any source that classifies the compound more strictly. Aspirin, for example, is mainly H302 (harmful if swallowed, 95.6% of ECHA notifications), while Japan's NITE-CMC classifies it as Danger.
+* `run_chem_analysis` never runs code an agent sends. ChemStack uploads one fixed RDKit script into a Sandcovery sandbox and passes molecules to it as data, so the computation is isolated from the server. The sandbox is created on the first call (about 45 seconds to install RDKit), reused for later calls (about 5 seconds each), and destroyed by Sandcovery at its TTL even if the server stops.
 * Proteins are matched by exact gene symbol first, then protein name, then free text, always among reviewed (Swiss-Prot) entries. Genes are matched by symbol, then exact full name, then keyword, so "insulin receptor" finds INSR rather than IRS1.
 * API keys never appear in logs or answers: request URL logging is switched off and any key an upstream service echoes back in an error is redacted.
 * Values are computed by PubChem, not measured, and safety data does not replace a supplier's Safety Data Sheet. ChemStack says so in its answers.
@@ -84,6 +87,7 @@ AI agent ──MCP──> ChemStack server ──HTTPS──> PubChem (PUG REST,
 ```bash
 pytest                              # offline tests with recorded PubChem shaped responses
 CHEMSTACK_LIVE=1 pytest tests/test_live.py -v   # real calls: aspirin, caffeine, ibuprofen, TP53, BRCA1, insulin
+CHEMSTACK_LIVE=1 CHEMSTACK_LIVE_SANDBOX=1 pytest tests/test_live.py -v   # also a real Sandcovery sandbox (uses free vCPU hours)
 ```
 
 ## Data sources
@@ -91,6 +95,7 @@ CHEMSTACK_LIVE=1 pytest tests/test_live.py -v   # real calls: aspirin, caffeine,
 * [PubChem](https://pubchem.ncbi.nlm.nih.gov/), National Library of Medicine, via [PUG REST](https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest) and PUG View
 * [UniProt](https://www.uniprot.org/), via the [UniProt REST API](https://www.uniprot.org/help/api)
 * [NCBI Gene](https://www.ncbi.nlm.nih.gov/gene/) and PubMed links, via [Entrez E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25497/)
+* [RDKit](https://www.rdkit.org/), open source cheminformatics, running in [Sandcovery](https://www.sandcovery.com) sandboxes
 
 ## License
 

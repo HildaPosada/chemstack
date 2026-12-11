@@ -88,3 +88,25 @@ async def test_gene_search_live(query, organism, gene_id, symbol):
     assert out["found"] and out["gene_id"] == gene_id and out["symbol"] == symbol
     assert out["pubmed_article_count"] > 100
     assert out["summary"] or organism != "human"
+
+
+sandbox_live = pytest.mark.skipif(
+    os.environ.get("CHEMSTACK_LIVE_SANDBOX") != "1" or not os.environ.get("SANDCOVERY_API_KEY"),
+    reason="set CHEMSTACK_LIVE_SANDBOX=1 and SANDCOVERY_API_KEY to use a real Sandcovery sandbox (uses free vCPU hours)",
+)
+
+
+@sandbox_live
+async def test_run_chem_analysis_live():
+    from chemstack.sandcovery import get_runner
+
+    try:
+        sim = await server.run_chem_analysis(["ibuprofen", "naproxen", "aspirin", "caffeine"], "similarity")
+        assert sim["found"], sim
+        assert sim["compared_to_first"]["ranked"][0]["label"] == "Naproxen"
+        assert sim["sandbox"]["sandbox_id"].startswith("sbx_")
+        desc = await server.run_chem_analysis(["aspirin"], "descriptors")
+        assert desc["sandbox"]["cold_start"] is False
+        assert desc["descriptors"][0]["formula"] == "C9H8O4"
+    finally:
+        await get_runner().shutdown()
