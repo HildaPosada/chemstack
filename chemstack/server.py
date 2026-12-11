@@ -1,0 +1,176 @@
+"""ChemStack MCP server.
+
+Run locally for Claude Code or Claude Desktop (stdio):
+    python -m chemstack.server
+
+Run as a remote server for any MCP client (streamable HTTP):
+    python -m chemstack.server --http
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+from typing import Annotated, Any
+
+from pydantic import Field
+
+from mcp.server.mcpserver import MCPServer
+
+from . import __version__, pubchem
+from .http import NotFound
+
+INSTRUCTIONS = """ChemStack gives you real chemistry data from PubChem instead of guesses.
+Every result includes a source_url; show it to the person so they can check the answer.
+Start with compound_lookup to get a PubChem CID, then pass that CID to
+compound_properties or safety_summary. Safety data comes from public GHS
+notifications and does not replace the supplier's Safety Data Sheet."""
+
+mcp = MCPServer(
+    name="ChemStack",
+    title="ChemStack",
+    description="Grounded chemistry and biology tools for AI agents, with a source link on every answer.",
+    instructions=INSTRUCTIONS,
+    website_url="https://github.com/HildaPosada/chemstack",
+    version=__version__,
+)
+
+CompoundQuery = Annotated[
+    str,
+    Field(description="A compound name (aspirin), CAS number (50-78-2), SMILES string (CC(=O)OC1=CC=CC=C1C(=O)O) or PubChem CID (2244)."),
+]
+CidOrQuery = Annotated[
+    str,
+    Field(description="A PubChem CID from compound_lookup, or a name, CAS number or SMILES string."),
+]
+
+
+def _not_found(query: str, exc: Exception) -> dict[str, Any]:
+    return {
+        "found": False,
+        "query": query,
+        "message": str(exc),
+        "hint": "Check the spelling, try a common name or CAS number, or search PubChem directly.",
+        "source_url": f"https://pubchem.ncbi.nlm.nih.gov/#query={query}",
+    }
+
+
+@mcp.tool(
+    title="Look up a compound",
+    description=(
+        "Find a chemical compound in PubChem by name, CAS number, SMILES or CID. "
+        "Returns its PubChem CID, formula, molecular weight, IUPAC name, SMILES, "
+        "common synonyms and a source link."
+    ),
+)
+async def compound_lookup(query: CompoundQuery) -> dict[str, Any]:
+    try:
+        match = await pubchem.resolve_cid(query)
+        props = await pubchem.get_properties(match["cid"])
+    except NotFound as exc:
+        return _not_found(query, exc)
+    syn = await pubchem.get_synonyms(match["cid"])
+    return {
+        "found": True,
+        "query": query,
+        "matched_as": match["matched_as"],
+        "cid": props["cid"],
+        "name": props["title"],
+        "iupac_name": props["iupac_name"],
+        "molecular_formula": props["molecular_formula"],
+        "molecular_weight_g_per_mol": props["molecular_weight"],
+        "smiles": props["smiles"],
+        "inchikey": props["inchikey"],
+        "cas_numbers": syn["cas_numbers"],
+        "synonyms": syn["synonyms"],
+        "other_matching_cids": match["other_cids"],
+        "source": "PubChem",
+        "source_url": pubchem.compound_url(props["cid"]),
+    }
+
+
+@mcp.tool(
+    title="Get drug likeness properties",
+    description=(
+        "Get computed properties for a compound from PubChem: XLogP, topological polar "
+        "surface area, hydrogen bond donors and acceptors, rotatable bonds and heavy atom "
+        "count, plus a Lipinski rule of 5 verdict. Accepts a CID or any compound query."
+    ),
+)
+async def compound_properties(query: CidOrQuery) -> dict[str, Any]:
+    try:
+        match = await pubchem.resolve_cid(query)
+        props = await pubchem.get_properties(match["cid"])
+    except NotFound as exc:
+        return _not_found(query, exc)
+    return {
+        "found": True,
+        "query": query,
+        "cid": props["cid"],
+        "name": props["title"],
+        "molecular_formula": props["molecular_formula"],
+        "molecular_weight_g_per_mol": props["molecular_weight"],
+        "exact_mass": props["exact_mass"],
+        "xlogp": props["xlogp"],
+        "tpsa_angstrom2": props["tpsa"],
+        "h_bond_donors": props["h_bond_donors"],
+        "h_bond_acceptors": props["h_bond_acceptors"],
+        "rotatable_bonds": props["rotatable_bonds"],
+        "heavy_atoms": props["heavy_atoms"],
+        "formal_charge": props["charge"],
+        "lipinski_rule_of_5": pubchem.lipinski(props),
+        "note": "Values are computed by PubChem, not measured.",
+        "source": "PubChem",
+        "source_url": pubchem.compound_url(props["cid"]),
+    }
+
+
+@mcp.tool(
+    title="Summarize GHS safety hazards",
+    description=(
+        "Get the GHS hazard classification for a compound from PubChem: signal word, "
+        "pictograms and hazard statements (H codes), merged across reporting sources. "
+        "Accepts a CID or any compound query. Not a replacement for a Safety Data Sheet."
+    ),
+)
+async def safety_summary(query: CidOrQuery) -> dict[str, Any]:
+    try:
+        match = await pubchem.resolve_cid(query)
+        props = await pubchem.get_properties(match["cid"])
+    except NotFound as exc:
+        return _not_found(query, exc)
+    ghs = await pubchem.get_ghs(match["cid"])
+    cid = props["cid"]
+    result = {
+        "found": True,
+        "query": query,
+        "cid": cid,
+        "name": props["title"],
+        **ghs,
+        "disclaimer": (
+            "Aggregated from public GHS notifications in PubChem. Always check the "
+            "supplier's Safety Data Sheet before handling."
+        ),
+        "source": "PubChem (GHS Classification section)",
+        "source_url": f"{pubchem.compound_url(cid)}#section=GHS-Classification",
+    }
+    if not ghs["has_ghs_data"]:
+        result["message"] = "PubChem has no GHS classification on file for this compound."
+    return result
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run the ChemStack MCP server.")
+    parser.add_argument("--http", action="store_true", help="Serve over streamable HTTP instead of stdio.")
+    parser.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"))
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")))
+    args = parser.parse_args()
+
+    if args.http:
+        mcp.run("streamable-http", host=args.host, port=args.port)
+    else:
+        mcp.run("stdio")
+
+
+if __name__ == "__main__":
+    main()
