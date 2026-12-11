@@ -26,6 +26,21 @@ DEFAULT_INTERVAL = 0.1
 CACHE_TTL_SECONDS = 6 * 60 * 60
 
 
+SECRET_PARAM_HINTS = ("key", "token", "secret", "password")
+
+
+def _redact(text: str, *param_sets: dict[str, Any] | None) -> str:
+    """Remove secret parameter values from text that may echo the request.
+
+    NCBI, for example, repeats an invalid API key in its error body.
+    """
+    for params in param_sets:
+        for name, value in (params or {}).items():
+            if value and any(h in name.lower() for h in SECRET_PARAM_HINTS):
+                text = text.replace(str(value), "[redacted]")
+    return text
+
+
 class UpstreamError(Exception):
     """A data source returned an error or could not be reached."""
 
@@ -109,7 +124,7 @@ class CachedClient:
                 continue
             if response.status_code >= 400:
                 raise UpstreamError(
-                    f"{host} returned HTTP {response.status_code}: {response.text[:200]}",
+                    f"{host} returned HTTP {response.status_code}: {_redact(response.text[:200], params, data)}",
                     status_code=response.status_code,
                     url=url,
                 )

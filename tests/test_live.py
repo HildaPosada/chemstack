@@ -54,3 +54,37 @@ async def test_safety(name, cid, formula, mw):
 async def test_lookup_by_cas_and_smiles():
     assert (await server.compound_lookup("50-78-2"))["cid"] == 2244
     assert (await server.compound_lookup("CN1C=NC2=C1C(=O)N(C(=O)N2C)C"))["cid"] == 2519
+
+
+PROTEINS = [
+    # query, organism, accession, gene
+    ("TP53", "human", "P04637", "TP53"),
+    ("BRCA1", "human", "P38398", "BRCA1"),
+    ("insulin", "human", "P01308", "INS"),
+    ("Trp53", "mouse", "P02340", "Tp53"),
+]
+
+
+@pytest.mark.parametrize("query,organism,accession,gene", PROTEINS)
+async def test_protein_lookup_live(query, organism, accession, gene):
+    out = await server.protein_lookup(query, organism)
+    assert out["found"] and out["accession"] == accession and out["gene"] == gene
+    assert out["function"]
+    assert out["source_url"].endswith(f"/{accession}/entry")
+
+
+GENES = [
+    # query, organism, gene id, symbol
+    ("TP53", "human", 7157, "TP53"),
+    ("BRCA1", "human", 672, "BRCA1"),
+    ("insulin receptor", "human", 3643, "INSR"),
+    ("Trp53", "mouse", 22059, "Trp53"),
+]
+
+
+@pytest.mark.parametrize("query,organism,gene_id,symbol", GENES)
+async def test_gene_search_live(query, organism, gene_id, symbol):
+    out = await server.gene_search(query, organism)
+    assert out["found"] and out["gene_id"] == gene_id and out["symbol"] == symbol
+    assert out["pubmed_article_count"] > 100
+    assert out["summary"] or organism != "human"

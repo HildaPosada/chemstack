@@ -1,8 +1,8 @@
 # ChemStack
 
-**Grounded chemistry for AI agents.** ChemStack is an MCP server that lets any AI agent look up real chemistry data instead of guessing it, and every answer comes back with a link to its source.
+**Grounded chemistry and biology for AI agents.** ChemStack is an MCP server that lets any AI agent look up real chemistry and biology data instead of guessing it, and every answer comes back with a link to its source.
 
-Language models state molecular weights, hazards and drug properties with confidence and no citation. ChemStack connects agents to PubChem so researchers, students and clinicians get answers they can check, and the person stays in charge of the final call.
+Language models state molecular weights, hazards and drug properties with confidence and no citation. ChemStack connects agents to PubChem, UniProt and NCBI so researchers, students and clinicians get answers they can check, and the person stays in charge of the final call.
 
 Built for [Agent Stack 48](https://lablab.build/ai-hackathons/agent-stack-48-ai-agents-hackathon) (Tools and Toolkits for AI Agents track).
 
@@ -13,10 +13,12 @@ Built for [Agent Stack 48](https://lablab.build/ai-hackathons/agent-stack-48-ai-
 | `compound_lookup` | a name, CAS number, SMILES string or PubChem CID | CID, formula, molecular weight, IUPAC name, SMILES, InChIKey, CAS numbers, synonyms |
 | `compound_properties` | a CID or any compound query | XLogP, polar surface area, hydrogen bond donors and acceptors, rotatable bonds, heavy atoms, Lipinski rule of 5 verdict |
 | `safety_summary` | a CID or any compound query | a one line summary, the majority GHS view with ECHA percentages, each reporting source separately, and stricter classifications flagged |
+| `protein_lookup` | a gene symbol or protein name, plus an organism (default human) | UniProt accession, function, linked diseases with OMIM IDs, subcellular location, length, number of solved 3D structures |
+| `gene_search` | a gene symbol or keyword, plus an organism (default human) | NCBI Gene ID, full name, aliases, chromosome location, NCBI summary, OMIM IDs, number of linked PubMed articles |
 
-Every result includes `source_url`, a PubChem page a person can open to verify it.
+Every result includes `source_url`, a PubChem, UniProt or NCBI page a person can open to verify it.
 
-Coming next in this build: `protein_lookup` (UniProt), `gene_search` (NCBI), and `run_chem_analysis`, which runs RDKit inside a short lived [Sandcovery](https://www.sandcovery.com) sandbox.
+Coming next in this build: `run_chem_analysis`, which runs RDKit inside a short lived [Sandcovery](https://www.sandcovery.com) sandbox.
 
 ## Quick start
 
@@ -47,16 +49,16 @@ python -m chemstack.server --http --host 0.0.0.0 --port 8000
 claude mcp add chemstack -- python -m chemstack.server
 ```
 
-Then ask something like: *"What are the GHS hazards of caffeine, and is ibuprofen within Lipinski's rule of 5? Cite your sources."*
+Then ask something like: *"What are the GHS hazards of caffeine, and is ibuprofen within Lipinski's rule of 5? Cite your sources."* or *"What does BRCA1 do, which diseases is it linked to, and how much has been published on it?"*
 
 ## Configuration
 
-Copy `.env.example` to `.env` and fill in the keys you have. The PubChem tools need no key.
+Copy `.env.example` to `.env` and fill in the keys you have. ChemStack reads `.env` on startup; values already set in the environment win. The PubChem and UniProt tools need no key.
 
 | Variable | Used for |
 | --- | --- |
 | `SANDCOVERY_API_KEY` | running chemistry code in sandboxes (`run_chem_analysis`) |
-| `NCBI_API_KEY` | higher NCBI rate limit for `gene_search` |
+| `NCBI_API_KEY` | raises the NCBI limit for `gene_search` from 3 to 10 requests a second |
 | `GEMINI_API_KEY` | the Gemini demo agent |
 
 `.env` is ignored by git and must never be committed.
@@ -64,26 +66,31 @@ Copy `.env.example` to `.env` and fill in the keys you have. The PubChem tools n
 ## How it works
 
 ```
-AI agent ──MCP──> ChemStack server ──HTTPS──> PubChem PUG REST / PUG View
-                     │
+AI agent ──MCP──> ChemStack server ──HTTPS──> PubChem (PUG REST, PUG View)
+                     │                 ├──────> UniProt REST (reviewed entries)
+                     │                 └──────> NCBI E-utilities (Gene, PubMed links)
                      └─ caches every response and spaces requests per host
 ```
 
 * Queries are classified as a CID, CAS number, SMILES string or name, then resolved to a PubChem CID.
 * Responses are cached in memory for six hours and requests to each host are spaced out, so a live demo never trips PubChem's rate limit.
 * GHS sources disagree, so ChemStack never flattens them. It leads with the majority view (hazards at least half of companies report to ECHA, with the percentage), lists every source separately, and flags any source that classifies the compound more strictly. Aspirin, for example, is mainly H302 (harmful if swallowed, 95.6% of ECHA notifications), while Japan's NITE-CMC classifies it as Danger.
+* Proteins are matched by exact gene symbol first, then protein name, then free text, always among reviewed (Swiss-Prot) entries. Genes are matched by symbol, then exact full name, then keyword, so "insulin receptor" finds INSR rather than IRS1.
+* API keys never appear in logs or answers: request URL logging is switched off and any key an upstream service echoes back in an error is redacted.
 * Values are computed by PubChem, not measured, and safety data does not replace a supplier's Safety Data Sheet. ChemStack says so in its answers.
 
 ## Tests
 
 ```bash
 pytest                              # offline tests with recorded PubChem shaped responses
-CHEMSTACK_LIVE=1 pytest tests/test_live.py -v   # real PubChem calls (aspirin, caffeine, ibuprofen)
+CHEMSTACK_LIVE=1 pytest tests/test_live.py -v   # real calls: aspirin, caffeine, ibuprofen, TP53, BRCA1, insulin
 ```
 
 ## Data sources
 
 * [PubChem](https://pubchem.ncbi.nlm.nih.gov/), National Library of Medicine, via [PUG REST](https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest) and PUG View
+* [UniProt](https://www.uniprot.org/), via the [UniProt REST API](https://www.uniprot.org/help/api)
+* [NCBI Gene](https://www.ncbi.nlm.nih.gov/gene/) and PubMed links, via [Entrez E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25497/)
 
 ## License
 

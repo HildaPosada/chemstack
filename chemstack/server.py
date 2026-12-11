@@ -10,6 +10,7 @@ Run as a remote server for any MCP client (streamable HTTP):
 from __future__ import annotations
 
 import argparse
+import logging
 import os
 from typing import Annotated, Any
 
@@ -17,14 +18,25 @@ from pydantic import Field
 
 from mcp.server.mcpserver import MCPServer
 
-from . import __version__, pubchem
+from . import __version__, ncbi, pubchem, uniprot
+from .env import load_dotenv
 from .http import NotFound
 
-INSTRUCTIONS = """ChemStack gives you real chemistry data from PubChem instead of guesses.
+load_dotenv()
+
+# httpx logs full request URLs at INFO, and NCBI requests carry the API key
+# as a query parameter. Keep those URLs out of every log.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
+
+INSTRUCTIONS = """ChemStack gives you real chemistry and biology data instead of guesses.
 Every result includes a source_url; show it to the person so they can check the answer.
-Start with compound_lookup to get a PubChem CID, then pass that CID to
+Chemistry: start with compound_lookup to get a PubChem CID, then pass that CID to
 compound_properties or safety_summary. Safety data comes from public GHS
-notifications and does not replace the supplier's Safety Data Sheet."""
+notifications and does not replace the supplier's Safety Data Sheet.
+Biology: protein_lookup (UniProt) explains what a protein does and which diseases
+it is linked to; gene_search (NCBI Gene) gives the gene's location, summary and
+how many PubMed articles cite it. Both default to human; pass organism to change it."""
 
 mcp = MCPServer(
     name="ChemStack",
@@ -178,6 +190,82 @@ async def safety_summary(query: CidOrQuery) -> dict[str, Any]:
     if not ghs["has_ghs_data"]:
         result["message"] = "PubChem has no GHS classification on file for this compound."
     return result
+
+
+Organism = Annotated[
+    str,
+    Field(description="Organism: a common name (human, mouse, rat, zebrafish, yeast, e. coli), a scientific name, an NCBI taxonomy ID, or 'any'."),
+]
+
+
+@mcp.tool(
+    title="Look up a protein",
+    description=(
+        "Find a reviewed protein in UniProt (Swiss-Prot) by gene symbol (TP53) or protein "
+        "name (insulin). Returns its accession, function, linked diseases with OMIM IDs, "
+        "subcellular location, length and number of solved 3D structures, plus a source link."
+    ),
+)
+async def protein_lookup(
+    query: Annotated[str, Field(description="A gene symbol (TP53, BRCA1) or protein name (insulin, hemoglobin).")],
+    organism: Organism = "human",
+) -> dict[str, Any]:
+    try:
+        found = await uniprot.search_protein(query, organism)
+    except NotFound as exc:
+        return {
+            "found": False,
+            "query": query,
+            "organism": organism,
+            "message": str(exc),
+            "hint": "Try the official gene symbol, a different organism, or organism='any'.",
+            "source_url": "https://www.uniprot.org/uniprotkb?query=" + query.replace(" ", "+"),
+        }
+    best = found["best"]
+    return {
+        "found": True,
+        "query": query,
+        "matched_as": found["matched_as"],
+        **best,
+        "other_matches": [
+            {k: o[k] for k in ("accession", "protein_name", "gene", "organism", "source_url")}
+            for o in found["others"]
+        ],
+        "source": "UniProtKB/Swiss-Prot (reviewed entries)",
+    }
+
+
+@mcp.tool(
+    title="Search for a gene",
+    description=(
+        "Find a gene in NCBI Gene by symbol (BRCA1) or keyword (insulin receptor). Returns "
+        "the NCBI Gene ID, full name, aliases, chromosome location, NCBI's summary of what it "
+        "does, OMIM IDs and how many PubMed articles NCBI links to it, plus source links."
+    ),
+)
+async def gene_search(
+    query: Annotated[str, Field(description="A gene symbol (BRCA1, TP53) or keyword (insulin receptor).")],
+    organism: Organism = "human",
+) -> dict[str, Any]:
+    try:
+        found = await ncbi.search_gene(query, organism)
+    except NotFound as exc:
+        return {
+            "found": False,
+            "query": query,
+            "organism": organism,
+            "message": str(exc),
+            "hint": "Try the official gene symbol, a different organism, or organism='any'.",
+            "source_url": "https://www.ncbi.nlm.nih.gov/gene/?term=" + query.replace(" ", "+"),
+        }
+    return {
+        "found": True,
+        "query": query,
+        "matched_as": found["matched_as"],
+        **found["best"],
+        "other_matches": found["others"],
+        "source": "NCBI Gene",
+    }
 
 
 def main() -> None:
