@@ -10,6 +10,7 @@ Run as a remote server for any MCP client (streamable HTTP):
 from __future__ import annotations
 
 import argparse
+import functools
 import logging
 import os
 from typing import Annotated, Any, Literal
@@ -21,7 +22,7 @@ from mcp.server.mcpserver import MCPServer
 from . import __version__, ncbi, pubchem, uniprot
 from .sandcovery import SandboxError, get_runner
 from .env import load_dotenv
-from .http import NotFound
+from .http import NotFound, UpstreamError
 
 load_dotenv()
 
@@ -61,6 +62,33 @@ CidOrQuery = Annotated[
 ]
 
 
+
+SOURCE_HOMES = {
+    "pubchem.ncbi.nlm.nih.gov": "https://pubchem.ncbi.nlm.nih.gov/",
+    "rest.uniprot.org": "https://www.uniprot.org/",
+    "eutils.ncbi.nlm.nih.gov": "https://www.ncbi.nlm.nih.gov/gene/",
+}
+
+
+def graceful(fn):
+    """Turn an outage at a data source into a clear answer instead of a tool crash."""
+
+    @functools.wraps(fn)
+    async def wrapper(*args, **kwargs):
+        try:
+            return await fn(*args, **kwargs)
+        except UpstreamError as exc:
+            host = (exc.url or "").split("/")[2] if exc.url and "://" in exc.url else None
+            return {
+                "found": False,
+                "temporary": True,
+                "message": f"{exc} The data source may be busy or briefly refusing requests; try again in a minute.",
+                "source_url": SOURCE_HOMES.get(host or ""),
+            }
+
+    return wrapper
+
+
 def _safety_sentence(name: str, ghs: dict[str, Any]) -> str:
     if not ghs.get("has_ghs_data"):
         return f"PubChem has no GHS classification on file for {name}."
@@ -98,6 +126,7 @@ def _not_found(query: str, exc: Exception) -> dict[str, Any]:
         "common synonyms and a source link."
     ),
 )
+@graceful
 async def compound_lookup(query: CompoundQuery) -> dict[str, Any]:
     try:
         match = await pubchem.resolve_cid(query)
@@ -132,6 +161,7 @@ async def compound_lookup(query: CompoundQuery) -> dict[str, Any]:
         "count, plus a Lipinski rule of 5 verdict. Accepts a CID or any compound query."
     ),
 )
+@graceful
 async def compound_properties(query: CidOrQuery) -> dict[str, Any]:
     try:
         match = await pubchem.resolve_cid(query)
@@ -169,6 +199,7 @@ async def compound_properties(query: CidOrQuery) -> dict[str, Any]:
         "strictly. Accepts a CID or any compound query. Not a replacement for a Safety Data Sheet."
     ),
 )
+@graceful
 async def safety_summary(query: CidOrQuery) -> dict[str, Any]:
     try:
         match = await pubchem.resolve_cid(query)
@@ -210,6 +241,7 @@ Organism = Annotated[
         "subcellular location, length and number of solved 3D structures, plus a source link."
     ),
 )
+@graceful
 async def protein_lookup(
     query: Annotated[str, Field(description="A gene symbol (TP53, BRCA1) or protein name (insulin, hemoglobin).")],
     organism: Organism = "human",
@@ -247,6 +279,7 @@ async def protein_lookup(
         "does, OMIM IDs and how many PubMed articles NCBI links to it, plus source links."
     ),
 )
+@graceful
 async def gene_search(
     query: Annotated[str, Field(description="A gene symbol (BRCA1, TP53) or keyword (insulin receptor).")],
     organism: Organism = "human",
@@ -305,6 +338,7 @@ async def _to_smiles(item: str) -> dict[str, Any]:
         "names, CAS numbers, CIDs or SMILES. The first call may take about a minute to set up the sandbox."
     ),
 )
+@graceful
 async def run_chem_analysis(
     molecules: Annotated[list[str], Field(description="1 to 20 molecules: names (ibuprofen), CAS numbers, PubChem CIDs or SMILES. For similarity, put the reference molecule first.")],
     analysis: Annotated[Literal["similarity", "substructure", "descriptors", "draw"], Field(description="Which analysis to run.")] = "descriptors",

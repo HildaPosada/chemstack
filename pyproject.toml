@@ -11,6 +11,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-asyncio>=0.23", "rdkit"]
+web = ["fastapi>=0.115", "uvicorn>=0.30"]
 
 [project.scripts]
 chemstack = "chemstack.server:main"
@@ -21,6 +22,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 packages = ["chemstack", "chemstack.sandbox_job"]
+
+[tool.setuptools.package-data]
+chemstack = ["static/*.html"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "strict"

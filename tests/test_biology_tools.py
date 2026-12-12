@@ -18,7 +18,7 @@ TP53_ENTRY = {
     },
     "genes": [{"geneName": {"value": "TP53"}, "synonyms": [{"value": "P53"}]}],
     "comments": [
-        {"commentType": "FUNCTION", "texts": [{"value": "Multifunctional transcription factor that induces cell cycle arrest."}]},
+        {"commentType": "FUNCTION", "texts": [{"value": "Multifunctional transcription factor that induces cell cycle arrest (PubMed:11025664, PubMed:12524540). Acts as a tumor suppressor (PubMed:9840937)."}]},
         {"commentType": "SUBCELLULAR LOCATION", "subcellularLocations": [{"location": {"value": "Nucleus"}}, {"location": {"value": "Cytoplasm"}}]},
         {"commentType": "SUBCELLULAR LOCATION", "subcellularLocations": [{"location": {"value": "Nucleus"}}]},
         {"commentType": "DISEASE", "note": {"texts": [{"value": "TP53 is frequently mutated in cancers."}]}},
@@ -108,6 +108,8 @@ async def test_protein_lookup_by_gene_symbol(mock_apis):
     assert out["found"] and out["matched_as"] == "gene_symbol"
     assert out["accession"] == "P04637"
     assert out["length_aa"] == 393
+    assert out["function"] == "Multifunctional transcription factor that induces cell cycle arrest. Acts as a tumor suppressor."
+    assert out["function_citation_count"] == 3
     assert out["subcellular_locations"] == ["Nucleus", "Cytoplasm"]
     assert out["diseases"] == [{
         "name": "Li-Fraumeni syndrome",

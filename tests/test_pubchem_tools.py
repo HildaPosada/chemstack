@@ -245,3 +245,21 @@ async def test_cache_avoids_repeat_calls(mock_pubchem):
 async def test_tools_registered():
     names = {t.name for t in await server.mcp.list_tools()}
     assert {"compound_lookup", "compound_properties", "safety_summary"} <= names
+
+
+@pytest.mark.asyncio
+async def test_outage_returns_clear_answer(monkeypatch):
+    monkeypatch.setattr(chttp.asyncio, "sleep", lambda *_: _noop())
+    busy = httpx.MockTransport(lambda r: httpx.Response(503, headers={"retry-after": "30"}, text="busy"))
+    chttp.set_client(chttp.CachedClient(transport=busy))
+    try:
+        out = await server.compound_lookup("aspirin")
+    finally:
+        chttp.set_client(None)  # type: ignore[arg-type]
+    assert out["found"] is False and out["temporary"] is True
+    assert "try again" in out["message"]
+    assert out["source_url"] == "https://pubchem.ncbi.nlm.nih.gov/"
+
+
+async def _noop():
+    return None

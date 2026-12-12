@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from .http import CachedClient, NotFound, get_client
@@ -23,6 +24,9 @@ FIELDS = ",".join([
     "xref_pdb",
 ])
 MAX_FUNCTION_CHARS = 1200
+# "(PubMed:11025664, PubMed:12524540)" citation lists inside UniProt text
+PUBMED_REFS_RE = re.compile(r"\s*\((?:PubMed:\d+(?:,\s*)?)+\)")
+PUBMED_ID_RE = re.compile(r"PubMed:(\d+)")
 
 
 def entry_url(accession: str) -> str:
@@ -80,6 +84,9 @@ def summarize_entry(entry: dict[str, Any]) -> dict[str, Any]:
                 if value and value not in locations:
                     locations.append(value)
 
+    function_citations = sorted(set(PUBMED_ID_RE.findall(function_text or "")))
+    if function_text:
+        function_text = PUBMED_REFS_RE.sub("", function_text).strip()
     if function_text and len(function_text) > MAX_FUNCTION_CHARS:
         function_text = function_text[:MAX_FUNCTION_CHARS].rsplit(" ", 1)[0] + "..."
 
@@ -97,6 +104,8 @@ def summarize_entry(entry: dict[str, Any]) -> dict[str, Any]:
         "taxon_id": organism.get("taxonId"),
         "length_aa": entry.get("sequence", {}).get("length"),
         "function": function_text,
+        "function_pubmed_ids": function_citations[:10],
+        "function_citation_count": len(function_citations),
         "subcellular_locations": locations[:8],
         "diseases": diseases,
         "pdb_structure_count": len(pdb),

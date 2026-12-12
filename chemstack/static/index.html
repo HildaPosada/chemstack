@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChemStack: grounded chemistry and biology for AI agents</title>
+<meta name="description" content="An MCP server that gives AI agents real chemistry and biology data from PubChem, UniProt and NCBI, and runs RDKit in isolated Sandcovery sandboxes. Every answer carries its source.">
+<style>
+  :root {
+    --bg: #070b1f; --panel: #0e1430; --panel2: #141b3d; --line: #24306a;
+    --text: #e8ecff; --muted: #9aa5d6; --blue: #38bdf8; --violet: #a78bfa;
+    --good: #34d399; --warn: #fbbf24; --bad: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(1200px 600px at 20% -10%, #18245a 0%, var(--bg) 55%) fixed; color: var(--text);
+         font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--blue); }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; }
+  header h1 { font-size: 40px; margin: 0; letter-spacing: -0.5px; }
+  header h1 span { background: linear-gradient(90deg, var(--blue), var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  header p.lead { font-size: 18px; color: var(--muted); max-width: 760px; margin: 8px 0 14px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .pill { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--muted); background: var(--panel); }
+  .pill b { color: var(--text); font-weight: 600; }
+  .endpoint { display: flex; gap: 8px; align-items: center; margin: 14px 0 26px; flex-wrap: wrap; }
+  .endpoint code { background: var(--panel2); border: 1px solid var(--line); padding: 8px 12px; border-radius: 8px; color: var(--blue); }
+  nav.tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 18px; flex-wrap: wrap; }
+  nav.tabs button { background: none; border: 0; color: var(--muted); padding: 10px 14px; font-size: 15px; cursor: pointer; border-bottom: 2px solid transparent; }
+  nav.tabs button.active { color: var(--text); border-bottom-color: var(--violet); }
+  section.tab { display: none; } section.tab.active { display: block; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  input, select, textarea { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 15px; width: 100%; }
+  textarea { min-height: 104px; resize: vertical; }
+  .grow { flex: 1 1 280px; } .fixed { flex: 0 0 180px; }
+  button.go { background: linear-gradient(90deg, #2563eb, #7c3aed); color: white; border: 0; border-radius: 8px; padding: 11px 18px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  button.ghost { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .examples { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .examples a { margin-right: 10px; cursor: pointer; text-decoration: none; border-bottom: 1px dotted var(--blue); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 16px; }
+  .card h2 { margin: 0 0 4px; font-size: 20px; } .card h3 { margin: 18px 0 8px; font-size: 15px; color: var(--violet); text-transform: uppercase; letter-spacing: .6px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 10px; }
+  .stat { background: var(--panel2); border-radius: 8px; padding: 10px 12px; } .stat b { display: block; font-size: 18px; } .stat span { color: var(--muted); font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+  .b-warn { background: rgba(251,191,36,.15); color: var(--warn); } .b-bad { background: rgba(248,113,113,.15); color: var(--bad); } .b-good { background: rgba(52,211,153,.15); color: var(--good); }
+  .source { margin-top: 14px; font-size: 14px; } .source a { margin-right: 14px; }
+  .note { font-size: 13px; color: var(--muted); font-style: italic; margin-top: 10px; }
+  .sandbox { border-left: 3px solid var(--violet); padding: 8px 12px; background: var(--panel2); border-radius: 6px; margin-top: 14px; font-size: 14px; }
+  .bar { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--blue), var(--violet)); }
+  .mols { display: flex; flex-wrap: wrap; gap: 12px; } .mols figure { margin: 0; background: #fff; border-radius: 10px; padding: 4px; } .mols figcaption { color: #222; text-align: center; font-size: 13px; padding-bottom: 4px; }
+  details { margin-top: 12px; } summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  pre.raw { background: #050815; border: 1px solid var(--line); border-radius: 8px; padding: 12px; max-height: 360px; overflow: auto; font-size: 12px; color: #c7d0ff; }
+  pre.snippet { background: #050815; border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 13px; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--muted); border-top-color: var(--violet); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  footer { margin-top: 40px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Chem<span>Stack</span></h1>
+    <p class="lead">Grounded chemistry and biology for AI agents. An MCP server that gives any agent real data from PubChem, UniProt and NCBI, and runs RDKit in isolated Sandcovery sandboxes. Every answer carries its source, so the person stays in charge of the final call.</p>
+    <div class="pills">
+      <span class="pill"><b>6</b> MCP tools</span>
+      <span class="pill">PubChem · UniProt · NCBI Gene</span>
+      <span class="pill">RDKit in Sandcovery sandboxes</span>
+      <span class="pill">Built for Agent Stack 48</span>
+      <a class="pill" href="https://github.com/HildaPosada/chemstack" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+    <div class="endpoint"><span class="meta">MCP endpoint</span><code id="mcp-url">/mcp</code><button class="ghost" id="copy-url">Copy</button></div>
+  </header>
+
+  <nav class="tabs">
+    <button class="active" data-tab="compound">Compound</button>
+    <button data-tab="biology">Protein and gene</button>
+    <button data-tab="analysis">Sandbox analysis (RDKit)</button>
+    <button data-tab="connect">Connect an agent</button>
+  </nav>
+
+  <section class="tab active" id="tab-compound">
+    <form class="row" id="f-compound">
+      <div class="grow"><label for="c-q">Compound name, CAS number, SMILES or PubChem CID</label><input id="c-q" value="aspirin" autocomplete="off"></div>
+      <button class="go" type="submit">Look up</button>
+    </form>
+    <div class="examples">Try: <a data-fill="c-q">caffeine</a><a data-fill="c-q">ibuprofen</a><a data-fill="c-q">50-78-2</a><a data-fill="c-q">acetone</a><a data-fill="c-q">CN1C=NC2=C1C(=O)N(C(=O)N2C)C</a></div>
+    <div id="o-compound"></div>
+  </section>
+
+  <section class="tab" id="tab-biology">
+    <form class="row" id="f-biology">
+      <div class="grow"><label for="b-q">Gene symbol or protein name</label><input id="b-q" value="TP53" autocomplete="off"></div>
+      <div class="fixed"><label for="b-org">Organism</label>
+        <select id="b-org"><option>human</option><option>mouse</option><option>rat</option><option>zebrafish</option><option>fruit fly</option><option>worm</option><option>yeast</option><option>e. coli</option><option>any</option></select></div>
+      <button class="go" type="submit">Look up</button>
+    </form>
+    <div class="examples">Try: <a data-fill="b-q">BRCA1</a><a data-fill="b-q">insulin</a><a data-fill="b-q">insulin receptor</a><a data-fill="b-q">EGFR</a></div>
+    <div id="o-biology"></div>
+  </section>
+
+  <section class="tab" id="tab-analysis">
+    <p class="meta">RDKit runs in an isolated Sandcovery sandbox, never on this server. Only ChemStack's fixed script runs there and molecules travel as data. The first run sets the sandbox up (about 45 seconds); later runs take a few seconds.</p>
+    <form id="f-analysis">
+      <div class="row">
+        <div class="grow"><label for="a-mols">Molecules, one per line (put the reference first)</label><textarea id="a-mols">ibuprofen
+naproxen
+aspirin
+caffeine</textarea></div>
+        <div class="fixed" style="flex-basis:260px">
+          <label for="a-kind">Analysis</label>
+          <select id="a-kind"><option value="similarity">Similarity to the first molecule</option><option value="descriptors">Descriptors and drug likeness</option><option value="substructure">Substructure search</option><option value="draw">Draw structures</option></select>
+          <label for="a-pat" style="margin-top:10px">Pattern (SMARTS), for substructure or highlighting</label>
+          <input id="a-pat" placeholder="C(=O)[OH]  carboxylic acid">
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="go" type="submit">Run in sandbox</button><button class="ghost" type="button" id="warm">Warm up sandbox</button><span id="warm-status" class="meta"></span></div>
+    </form>
+    <div id="o-analysis"></div>
+  </section>
+
+  <section class="tab" id="tab-connect">
+    <div class="card">
+      <h2>Connect your agent</h2>
+      <p class="meta">ChemStack speaks MCP over streamable HTTP. Any MCP client can use it.</p>
+      <h3>Endpoint</h3><pre class="snippet" id="s-url"></pre>
+      <h3>Claude Code</h3><pre class="snippet" id="s-claude"></pre>
+      <h3>Any MCP client (JSON config)</h3><pre class="snippet" id="s-json"></pre>
+      <h3>Run it yourself</h3><pre class="snippet">git clone https://github.com/HildaPosada/chemstack && cd chemstack
+pip install -e . && python -m chemstack.server</pre>
+      <h3>Tools</h3>
+      <table>
+        <tr><th>Tool</th><th>What it does</th></tr>
+        <tr><td><code>compound_lookup</code></td><td>Name, CAS, SMILES or CID to PubChem identity</td></tr>
+        <tr><td><code>compound_properties</code></td><td>Computed properties and a Lipinski verdict</td></tr>
+        <tr><td><code>safety_summary</code></td><td>GHS hazards: the majority view first, every source listed, stricter ones flagged</td></tr>
+        <tr><td><code>protein_lookup</code></td><td>UniProt function, diseases, locations and solved structures</td></tr>
+        <tr><td><code>gene_search</code></td><td>NCBI Gene summary, location and PubMed article count</td></tr>
+        <tr><td><code>run_chem_analysis</code></td><td>RDKit similarity, substructure, descriptors and drawings in a Sandcovery sandbox</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <footer>Data: PubChem and NCBI (U.S. National Library of Medicine) and UniProt. Computed values are estimates, and GHS data does not replace a supplier's Safety Data Sheet. Code is MIT licensed on <a href="https://github.com/HildaPosada/chemstack">GitHub</a>.</footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const na = (v, unit = "") => (v === null || v === undefined || v === "") ? "n/a" : esc(v) + unit;
+const link = (label, url) => url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>` : "";
+const raw = (obj) => `<details><summary>Raw tool output (what the agent sees)</summary><pre class="raw">${esc(JSON.stringify(obj, null, 2))}</pre></details>`;
+const signalBadge = (w) => !w ? `<span class="badge b-good">no signal word</span>` : `<span class="badge ${w === "Danger" ? "b-bad" : "b-warn"}">${esc(w)}</span>`;
+const loading = (msg) => `<div class="card"><span class="spinner"></span>${esc(msg)}</div>`;
+const notFound = (o) => `<div class="card"><h2>${o.temporary ? "Temporarily unavailable" : "Not found"}</h2><p>${esc(o.message)}</p>${o.hint ? `<p class="meta">${esc(o.hint)}</p>` : ""}${o.source_url ? `<div class="source">${link("Search the source directly", o.source_url)}</div>` : ""}</div>`;
+
+const mcpUrl = location.origin + "/mcp";
+$("mcp-url").textContent = mcpUrl;
+$("s-url").textContent = mcpUrl;
+$("s-claude").textContent = `claude mcp add --transport http chemstack ${mcpUrl}`;
+$("s-json").textContent = JSON.stringify({mcpServers: {chemstack: {type: "http", url: mcpUrl}}}, null, 2);
+$("copy-url").onclick = () => navigator.clipboard.writeText(mcpUrl).then(() => { $("copy-url").textContent = "Copied"; setTimeout(() => $("copy-url").textContent = "Copy", 1500); });
+
+document.querySelectorAll("nav.tabs button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll("nav.tabs button").forEach((x) => x.classList.toggle("active", x === b));
+  document.querySelectorAll("section.tab").forEach((s) => s.classList.toggle("active", s.id === "tab-" + b.dataset.tab));
+});
+document.querySelectorAll(".examples a").forEach((a) => a.onclick = () => {
+  $(a.dataset.fill).value = a.textContent;
+  $(a.dataset.fill).closest("form").requestSubmit();
+});
+
+async function call(url, opts) {
+  const r = await fetch(url, opts);
+  return r.json();
+}
+
+function busy(form, on) { form.querySelectorAll("button").forEach((b) => b.disabled = on); }
+
+$("f-compound").onsubmit = async (e) => {
+  e.preventDefault();
+  const q = $("c-q").value.trim(); if (!q) return;
+  const out = $("o-compound"); busy(e.target, true); out.innerHTML = loading("Asking PubChem…");
+  try {
+    const d = await call(`/api/compound?q=${encodeURIComponent(q)}`);
+    const L = d.lookup;
+    if (!L || !L.found) { out.innerHTML = notFound(L || d); return; }
+    const P = d.properties, S = d.safety, lip = P.lipinski_rule_of_5;
+    const sources = (S.sources || []).map((s) => `<tr><td>${esc(s.source)}</td><td>${signalBadge(s.signal_word)}</td><td>${esc(s.hazard_codes.join(", ") || "none")}</td></tr>`).join("");
+    out.innerHTML = `<div class="card">
+      <h2>${esc(L.name)} <span class="meta">· PubChem CID ${esc(L.cid)}</span></h2>
+      <div class="meta">${esc(L.iupac_name)}</div>
+      <div class="stats">
+        <div class="stat"><b>${esc(L.molecular_formula)}</b><span>Formula</span></div>
+        <div class="stat"><b>${na(L.molecular_weight_g_per_mol)}</b><span>g/mol</span></div>
+        <div class="stat"><b>${esc((L.cas_numbers || [])[0] || "n/a")}</b><span>CAS</span></div>
+        <div class="stat"><b>${na(P.xlogp)}</b><span>XLogP</span></div>
+        <div class="stat"><b>${na(P.tpsa_angstrom2)}</b><span>TPSA (Å²)</span></div>
+        <div class="stat"><b>${na(P.h_bond_donors)} / ${na(P.h_bond_acceptors)}</b><span>H bond donors / acceptors</span></div>
+      </div>
+      <p class="meta" style="margin-top:10px">SMILES <code>${esc(L.smiles)}</code></p>
+      <h3>Drug likeness</h3>
+      <p>Lipinski rule of 5: <span class="badge ${lip.violations <= 1 ? "b-good" : "b-bad"}">${esc(lip.verdict)}</span></p>
+      <h3>Safety (GHS)</h3>
+      <p>${signalBadge(S.signal_word)} ${esc(S.summary)}</p>
+      ${sources ? `<table><tr><th>Source</th><th>Signal word</th><th>Hazard codes</th></tr>${sources}</table>` : ""}
+      <p class="note">${esc(S.disclaimer || "")}</p>
+      <div class="source">Sources: ${link("PubChem compound page", L.source_url)}${link("PubChem GHS section", S.source_url)}</div>
+      ${raw(d)}
+    </div>`;
+  } catch (err) { out.innerHTML = notFound({message: "The request failed. Please try again."}); }
+  finally { busy(e.target, false); }
+};
+
+function proteinCard(p) {
+  if (!p.found) return notFound(p);
+  const dz = (p.diseases || []).map((d) => `<tr><td>${esc(d.name)}${d.acronym ? ` (${esc(d.acronym)})` : ""}</td><td>${d.omim ? link(d.omim, "https://omim.org/entry/" + d.omim) : "n/a"}</td></tr>`).join("");
+  return `<div class="card"><h2>${esc(p.protein_name)}</h2><div class="meta">UniProt ${esc(p.accession)} · gene ${esc(p.gene)} · ${esc(p.organism)}</div>
+    <div class="stats"><div class="stat"><b>${na(p.length_aa)}</b><span>amino acids</span></div><div class="stat"><b>${na(p.pdb_structure_count)}</b><span>solved 3D structures</span></div><div class="stat"><b>${na(p.function_citation_count)}</b><span>citations for its function</span></div></div>
+    <h3>Function</h3><p>${esc(p.function || "n/a")}</p>
+    <h3>Where in the cell</h3><p>${esc((p.subcellular_locations || []).join(", ") || "n/a")}</p>
+    ${dz ? `<h3>Linked diseases</h3><table><tr><th>Disease</th><th>OMIM</th></tr>${dz}</table>` : ""}
+    <div class="source">Source: ${link("UniProt entry", p.source_url)}</div></div>`;
+}
+
+function geneCard(g) {
+  if (!g.found) return notFound(g);
+  return `<div class="card"><h2>${esc(g.symbol)}: ${esc(g.full_name)}</h2><div class="meta">NCBI Gene ${esc(g.gene_id)} · ${esc(g.organism)}</div>
+    <div class="stats"><div class="stat"><b>${na(g.map_location)}</b><span>chromosome location</span></div><div class="stat"><b>${(g.pubmed_article_count ?? 0).toLocaleString()}</b><span>linked PubMed articles</span></div><div class="stat"><b>${na(g.exon_count)}</b><span>exons</span></div></div>
+    <h3>Summary</h3><p>${esc(g.summary || "NCBI has no summary for this gene.")}</p>
+    <p class="meta">Also known as: ${esc((g.aliases || []).join(", ") || "n/a")}</p>
+    <div class="source">Sources: ${link("NCBI Gene page", g.source_url)}${link("Linked PubMed articles", g.pubmed_url)}</div></div>`;
+}
+
+$("f-biology").onsubmit = async (e) => {
+  e.preventDefault();
+  const q = $("b-q").value.trim(); if (!q) return;
+  const out = $("o-biology"); busy(e.target, true); out.innerHTML = loading("Asking UniProt and NCBI…");
+  try {
+    const d = await call(`/api/biology?q=${encodeURIComponent(q)}&organism=${encodeURIComponent($("b-org").value)}`);
+    out.innerHTML = `<div class="grid2">${proteinCard(d.protein)}${geneCard(d.gene)}</div>${raw(d)}`;
+  } catch (err) { out.innerHTML = notFound({message: "The request failed. Please try again."}); }
+  finally { busy(e.target, false); }
+};
+
+function analysisCard(d) {
+  if (!d.found) return notFound(d);
+  let body = "";
+  if (d.error) body = `<p>${esc(d.error)}</p>`;
+  else if (d.analysis === "similarity" && d.compared_to_first) {
+    body = `<h3>Most similar to ${esc(d.compared_to_first.reference)}</h3><table><tr><th>Molecule</th><th style="width:50%">Tanimoto similarity</th><th></th></tr>` +
+      d.compared_to_first.ranked.map((r) => `<tr><td>${esc(r.label)}</td><td><div class="bar" style="width:${Math.max(2, r.tanimoto * 100)}%"></div></td><td>${r.tanimoto.toFixed(3)}</td></tr>`).join("") +
+      `</table><p class="note">${esc(d.method)}. 1.0 means identical fingerprints.</p>`;
+  } else if (d.analysis === "descriptors") {
+    body = `<table><tr><th>Molecule</th><th>Formula</th><th>MW</th><th>LogP</th><th>TPSA</th><th>QED</th><th>Lipinski</th><th>Veber</th></tr>` +
+      d.descriptors.map((x) => `<tr><td>${esc(x.label)}</td><td>${esc(x.formula)}</td><td>${x.molecular_weight}</td><td>${x.crippen_logp}</td><td>${x.tpsa}</td><td><b>${x.qed}</b></td><td>${x.lipinski_violations} violations</td><td>${x.veber_ok ? "pass" : "fail"}</td></tr>`).join("") +
+      `</table><p class="note">QED runs from 0 to 1; higher means more drug like.</p>`;
+  } else if (d.analysis === "substructure") {
+    body = `<p>Pattern <code>${esc(d.pattern)}</code></p><table><tr><th>Molecule</th><th>Contains pattern</th><th>Matches</th></tr>` +
+      d.results.map((r) => `<tr><td>${esc(r.label)}</td><td>${r.contains_pattern ? '<span class="badge b-good">yes</span>' : '<span class="badge b-warn">no</span>'}</td><td>${r.match_count}</td></tr>`).join("") + `</table>`;
+  } else if (d.analysis === "draw") {
+    // SVG comes from RDKit inside our own sandbox, drawn from validated molecules.
+    body = `<div class="mols">` + (d.images || []).map((i) => `<figure>${i.svg}<figcaption>${esc(i.label)}</figcaption></figure>`).join("") + `</div>`;
+  }
+  const extra = [];
+  if ((d.unresolved || []).length) extra.push("Not found in PubChem: " + d.unresolved.map((u) => esc(u.input)).join(", "));
+  if ((d.parse_errors || []).length) extra.push("Could not parse: " + d.parse_errors.map((p) => esc(p.label)).join(", "));
+  const sb = d.sandbox || {};
+  const pubchem = (d.molecules || []).filter((m) => m.source_url).map((m) => link(m.label, m.source_url)).join("");
+  const shown = {...d}; if (shown.images) shown.images = shown.images.map((i) => ({label: i.label, svg: `<${i.svg.length} characters of SVG>`}));
+  return `<div class="card">${body}${extra.map((x) => `<p class="meta">${x}</p>`).join("")}
+    <div class="sandbox"><b>Where this ran:</b> Sandcovery sandbox <code>${esc(sb.sandbox_id)}</code> on <b>${esc(sb.provider)}</b> (${esc(sb.size)}), RDKit ${esc(d.rdkit_version)}.
+      ${sb.cold_start ? `Cold start: set up in ${sb.setup_seconds} s.` : "Reused a warm sandbox."} Analysis took ${sb.run_seconds} s.<br><span class="meta">${esc(sb.isolation)}</span></div>
+    ${pubchem ? `<div class="source">Structures from PubChem: ${pubchem}</div>` : ""}
+    ${raw(shown)}</div>`;
+}
+
+$("f-analysis").onsubmit = async (e) => {
+  e.preventDefault();
+  const molecules = $("a-mols").value.split(/[\n,]/).map((s) => s.trim()).filter(Boolean);
+  const out = $("o-analysis"); busy(e.target, true);
+  out.innerHTML = loading("Running RDKit in a Sandcovery sandbox… the first run sets it up and can take about a minute.");
+  try {
+    const d = await call("/api/analysis", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({molecules, analysis: $("a-kind").value, pattern: $("a-pat").value.trim() || null})});
+    out.innerHTML = analysisCard(d);
+  } catch (err) { out.innerHTML = notFound({message: "The request failed or timed out. Please try again; the sandbox may now be warm."}); }
+  finally { busy(e.target, false); }
+};
+
+$("warm").onclick = async () => {
+  $("warm").disabled = true; $("warm-status").innerHTML = '<span class="spinner"></span>Starting a sandbox…';
+  try {
+    const d = await call("/api/warm", {method: "POST"});
+    $("warm-status").textContent = d.ok ? (d.cold_start ? `Ready on ${d.provider}, set up in ${d.setup_seconds} s.` : `Already warm on ${d.provider}.`) : d.message;
+  } catch (err) { $("warm-status").textContent = "Could not start a sandbox."; }
+  finally { $("warm").disabled = false; }
+};
+
+$("f-compound").requestSubmit();
+</script>
+</body>
+</html>
