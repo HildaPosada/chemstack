@@ -4,6 +4,8 @@
 
 Language models state molecular weights, hazards and drug properties with confidence and no citation. ChemStack connects agents to PubChem, UniProt and NCBI so researchers, students and clinicians get answers they can check, and the person stays in charge of the final call.
 
+**Live demo:** https://chemstack.vercel.app  ·  **MCP endpoint:** `https://chemstack.vercel.app/mcp` (streamable HTTP)
+
 Built for [Agent Stack 48](https://lablab.build/ai-hackathons/agent-stack-48-ai-agents-hackathon) (Tools and Toolkits for AI Agents track).
 
 ## Tools
@@ -18,6 +20,20 @@ Built for [Agent Stack 48](https://lablab.build/ai-hackathons/agent-stack-48-ai-
 | `run_chem_analysis` | 1 to 20 molecules (names, CAS numbers, CIDs or SMILES) and an analysis | RDKit results computed in an isolated [Sandcovery](https://www.sandcovery.com) sandbox: `similarity` (Tanimoto on Morgan fingerprints), `substructure` (SMARTS matching), `descriptors` (QED, Lipinski, Veber and more) or `draw` (SVG structures) |
 
 Every lookup includes `source_url`, a PubChem, UniProt or NCBI page a person can open to verify it. Every computation reports the sandbox it ran in.
+
+## Use the hosted server
+
+Point any MCP client at `https://chemstack.vercel.app/mcp`. In Claude Code:
+
+```bash
+claude mcp add --transport http chemstack https://chemstack.vercel.app/mcp
+```
+
+Or use the JSON config most clients accept:
+
+```json
+{"mcpServers": {"chemstack": {"type": "http", "url": "https://chemstack.vercel.app/mcp"}}}
+```
 
 ## Quick start
 
@@ -40,6 +56,12 @@ Run it as a remote server any MCP client can reach (streamable HTTP at `/mcp`):
 
 ```bash
 python -m chemstack.server --http --host 0.0.0.0 --port 8000
+```
+
+Run the full web app (demo page at `/`, MCP at `/mcp`), the same one deployed on Vercel:
+
+```bash
+pip install -e ".[web]" && uvicorn chemstack.web:app --port 8000
 ```
 
 ### Connect it to Claude Code
