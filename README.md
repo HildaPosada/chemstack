@@ -4,7 +4,7 @@
 
 Language models state molecular weights, hazards and drug properties with confidence and no citation. ChemStack connects agents to PubChem, UniProt and NCBI so researchers, students and clinicians get answers they can check, and the person stays in charge of the final call.
 
-**Live demo:** https://chemstack.vercel.app  ·  **MCP endpoint:** `https://chemstack.vercel.app/mcp` (streamable HTTP)
+**Live demo:** https://chemstack.vercel.app  ·  **MCP endpoint:** `https://chemstack.vercel.app/mcp` (streamable HTTP)  ·  **Listed and verified on [Wellknown](https://wellknown.network/agents/chemstack)**, where its live status and response time are checked independently
 
 Built for [Agent Stack 48](https://lablab.build/ai-hackathons/agent-stack-48-ai-agents-hackathon) (Tools and Toolkits for AI Agents track).
 
