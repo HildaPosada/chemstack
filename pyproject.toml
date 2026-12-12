@@ -13,6 +13,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-asyncio>=0.23", "rdkit"]
 web = ["uvicorn>=0.30"]
+examples = ["google-genai>=1.0"]
 
 [project.scripts]
 chemstack = "chemstack.server:main"

@@ -35,6 +35,19 @@ Or use the JSON config most clients accept:
 {"mcpServers": {"chemstack": {"type": "http", "url": "https://chemstack.vercel.app/mcp"}}}
 ```
 
+## Works with any agent: Gemini example
+
+ChemStack is plain MCP, so it is not tied to one model. [`examples/gemini_agent.py`](examples/gemini_agent.py) connects a Gemini agent to the hosted server, lets it discover the tools, and has it answer with ChemStack's sources:
+
+```bash
+pip install -e ".[examples]"
+export GEMINI_API_KEY=...        # or put it in .env
+python examples/gemini_agent.py  # default question: ibuprofen analogs, hazards and its target PTGS2
+python examples/gemini_agent.py "Is acetone more hazardous than ethanol? Cite sources."
+```
+
+It prints every tool call as it happens, then the cited answer. Set `GEMINI_MODEL` to pick a model; by default it uses the newest Flash model your key can reach.
+
 ## Quick start
 
 Requires Python 3.10 or newer.
