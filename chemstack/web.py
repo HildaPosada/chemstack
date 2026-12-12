@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from mcp.server.transport_security import TransportSecuritySettings
 
@@ -26,6 +26,8 @@ from . import server
 from .sandcovery import get_runner
 
 PAGE = Path(__file__).parent / "static" / "index.html"
+# Public proof for the Wellknown index that this deployment belongs to the ChemStack record.
+WELLKNOWN_PROOF = Path(__file__).parent / "static" / "wellknown-verify.txt"
 
 
 class AnalysisRequest(BaseModel):
@@ -71,6 +73,10 @@ def create_app() -> FastAPI:
     @app.get("/", response_class=HTMLResponse)
     async def page() -> str:
         return PAGE.read_text(encoding="utf-8")
+
+    @app.get("/.well-known/wellknown-verify.txt", response_class=PlainTextResponse)
+    async def wellknown_verify() -> str:
+        return WELLKNOWN_PROOF.read_text(encoding="utf-8") if WELLKNOWN_PROOF.is_file() else ""
 
     @app.get("/healthz")
     async def healthz() -> dict[str, Any]:
