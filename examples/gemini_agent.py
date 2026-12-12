@@ -111,7 +111,8 @@ async def run(question: str, url: str, model_override: str | None) -> None:
                 if not calls:
                     print("Answer:\n")
                     print(response.text)
-                    print(f"\n({round_number - 1} tool rounds, {time.monotonic() - started:.1f} s)")
+                    rounds = round_number - 1
+                    print(f"\n({rounds} tool round{'' if rounds == 1 else 's'}, {time.monotonic() - started:.1f} s)")
                     return
 
                 replies = []

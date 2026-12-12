@@ -48,6 +48,8 @@ python examples/gemini_agent.py "Is acetone more hazardous than ethanol? Cite so
 
 It prints every tool call as it happens, then the cited answer. Set `GEMINI_MODEL` to pick a model; by default it uses the newest Flash model your key can reach.
 
+In a [real run](examples/sample_output.md), Gemini 3.8 Flash discovered the tools on its own, called `run_chem_analysis`, `safety_summary` and `protein_lookup` in one round, found naproxen closest to ibuprofen (Tanimoto 0.42, computed in a Sandcovery sandbox), reported ibuprofen's majority GHS hazards while flagging NITE-CMC's stricter classification, and cited a PubChem or UniProt page for every fact.
+
 ## Quick start
 
 Requires Python 3.10 or newer.
