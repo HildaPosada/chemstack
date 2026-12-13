@@ -1,0 +1,10 @@
+Wellknown search "chemistry": 64 results, 1 live MCP server(s) with a verified owner: chemstack
+Chose chemstack: live, 27 of 27 checks passed, median 138 ms
+Owner verified by well_known_file on chemstack.vercel.app
+Endpoint from the record: https://chemstack.vercel.app/mcp
+
+Connected to ChemStack; 6 tools: compound_lookup, compound_properties, safety_summary, protein_lookup, gene_search, run_chem_analysis
+
+safety_summary('aspirin'):
+  Aspirin: signal word Warning, main hazards H302: Harmful if swallowed (basis: ECHA company notifications, hazards reported by at least half of companies). Stricter classification (Danger) from: NITE-CMC; see all_hazards for every code and who reports it.
+  Source: https://pubchem.ncbi.nlm.nih.gov/compound/2244#section=GHS-Classification

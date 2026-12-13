@@ -143,7 +143,9 @@ async def generate(client, model_box: list[str | None], contents, config, candid
             raise SystemExit("None of the Gemini models are available to this API key. Set GEMINI_MODEL.")
         except (errors.ClientError, errors.ServerError) as exc:
             if getattr(exc, "code", None) in (429, 500, 503) and attempt < 5:
-                await asyncio.sleep(min(60, 5 * 2 ** attempt))
+                wait = min(60, 5 * 2 ** attempt)
+                print(f"  (Gemini said {exc.code}; waiting {wait} s and retrying)", flush=True)
+                await asyncio.sleep(wait)
                 continue
             raise
 
@@ -240,23 +242,30 @@ async def main(limit: int | None, url: str, pause: float) -> None:
                         entry[arm] = {"error": str(exc)[:300], "score": score(None, row)}
                     await asyncio.sleep(pause)
                 out_rows.append(entry)
+                save(out_rows, model_box[0], truth, started, limit, partial=True)
                 p, c = entry["plain"]["score"], entry["chemstack"]["score"]
                 print(f"[{i}/{len(rows_truth)}] {name:24s} plain: majority {'ok ' if p['majority'] else 'no '} link {'ok ' if p['checkable'] else 'no '}"
                       f"| chemstack: majority {'ok ' if c['majority'] else 'no '} link {'ok' if c['checkable'] else 'no'}", flush=True)
 
+    save(out_rows, model_box[0], truth, started, limit, partial=False)
+
+
+def save(out_rows, model, truth, started, limit, partial):
     summary = {
         "date": date.today().isoformat(),
-        "model": model_box[0],
+        "model": model,
         "truth_snapshot": truth["summary"]["date"],
         "seconds": round(time.monotonic() - started, 1),
+        "complete": not partial,
         "plain": summarize(out_rows, "plain"),
         "chemstack": summarize(out_rows, "chemstack"),
     }
     RESULTS.mkdir(exist_ok=True)
     name = "gemini_vs_chemstack.json" if not limit else f"gemini_vs_chemstack_trial{limit}.json"
     (RESULTS / name).write_text(json.dumps({"summary": summary, "rows": out_rows}, indent=2))
-    print(json.dumps(summary, indent=2))
-    print(f"\nSaved benchmarks/results/{name}")
+    if not partial:
+        print(json.dumps(summary, indent=2))
+        print(f"\nSaved benchmarks/results/{name}")
 
 
 if __name__ == "__main__":
