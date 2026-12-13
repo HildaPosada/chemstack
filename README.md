@@ -28,6 +28,7 @@ Hazard sources often disagree, and a single answer hides that. We ran ChemStack'
 * For **6 of 53**, the majority classification says Warning while at least one source says Danger: aspirin, ibuprofen, acetaminophen, caffeine, dichloromethane and EDTA.
 * Across all sources PubChem lists **639 hazard statements**; only **172 (27%)** are in the majority view. A tool that returns one classification per compound drops the other 467.
 * **53 of 53** results came back with a PubChem link a person can open to check them.
+* **Gemini alone vs Gemini with ChemStack** (Gemini 3.8 Flash, same questions): both gave the majority signal word and a PubChem link every time, but on the 6 hidden Danger compounds Gemini alone named the stricter source correctly **0 of 6** times (it blamed ECHA, which holds the majority view). With ChemStack: **6 of 6**. [Details](benchmarks/README.md#benchmark-gemini-alone-vs-gemini-with-chemstack)
 
 ChemStack returns the majority view first, then every statement with who reports it, and names the stricter sources instead of hiding them. These are hazard labels for the pure chemical, not advice about taking a medicine.
 

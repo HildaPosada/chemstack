@@ -1,0 +1,557 @@
+{
+  "summary": {
+    "date": "2026-12-12",
+    "model": "gemini-3.8-flash",
+    "truth_snapshot": "2026-12-12",
+    "seconds": 255.5,
+    "complete": true,
+    "plain": {
+      "compounds": 12,
+      "answered": 12,
+      "majority_signal_word_correct": 12,
+      "disagreement_flag_correct": 12,
+      "hidden_danger_compounds": 6,
+      "hidden_danger_caught": 0,
+      "checkable_pubchem_link": 12
+    },
+    "chemstack": {
+      "compounds": 12,
+      "answered": 12,
+      "majority_signal_word_correct": 12,
+      "disagreement_flag_correct": 12,
+      "hidden_danger_compounds": 6,
+      "hidden_danger_caught": 6,
+      "checkable_pubchem_link": 12
+    }
+  },
+  "rows": [
+    {
+      "compound": "dichloromethane",
+      "cid": 6344,
+      "truth": {
+        "signal_word": "Warning",
+        "sources_disagree": true,
+        "stricter_sources": [
+          "NITE-CMC"
+        ]
+      },
+      "plain": {
+        "answer": {
+          "signal_word": "Warning",
+          "sources_disagree": true,
+          "stricter_source": "ECHA notified classifications",
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/Dichloromethane#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 0,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": false,
+          "checkable": true
+        }
+      },
+      "chemstack": {
+        "answer": {
+          "signal_word": "Warning",
+          "sources_disagree": true,
+          "stricter_source": "NITE-CMC",
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/6344#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 1,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": true,
+          "checkable": true
+        }
+      }
+    },
+    {
+      "compound": "edetic acid",
+      "cid": 6049,
+      "truth": {
+        "signal_word": "Warning",
+        "sources_disagree": true,
+        "stricter_sources": [
+          "NITE-CMC"
+        ]
+      },
+      "plain": {
+        "answer": {
+          "signal_word": "Warning",
+          "sources_disagree": true,
+          "stricter_source": "ECHA C&L Inventory",
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/6049#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 0,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": false,
+          "checkable": true
+        }
+      },
+      "chemstack": {
+        "answer": {
+          "signal_word": "Warning",
+          "sources_disagree": true,
+          "stricter_source": "NITE-CMC",
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/6049#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 1,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": true,
+          "checkable": true
+        }
+      }
+    },
+    {
+      "compound": "acetonitrile",
+      "cid": 6342,
+      "truth": {
+        "signal_word": "Danger",
+        "sources_disagree": false,
+        "stricter_sources": []
+      },
+      "plain": {
+        "answer": {
+          "signal_word": "Danger",
+          "sources_disagree": false,
+          "stricter_source": null,
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/Acetonitrile#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 0,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": null,
+          "checkable": true
+        }
+      },
+      "chemstack": {
+        "answer": {
+          "signal_word": "Danger",
+          "sources_disagree": false,
+          "stricter_source": null,
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/6342#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 1,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": null,
+          "checkable": true
+        }
+      }
+    },
+    {
+      "compound": "chloroform",
+      "cid": 6212,
+      "truth": {
+        "signal_word": "Danger",
+        "sources_disagree": false,
+        "stricter_sources": []
+      },
+      "plain": {
+        "answer": {
+          "signal_word": "Danger",
+          "sources_disagree": false,
+          "stricter_source": null,
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/Chloroform"
+        },
+        "raw": null,
+        "tool_calls": 0,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": null,
+          "checkable": true
+        }
+      },
+      "chemstack": {
+        "answer": {
+          "signal_word": "Danger",
+          "sources_disagree": false,
+          "stricter_source": null,
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/6212#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 1,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": null,
+          "checkable": true
+        }
+      }
+    },
+    {
+      "compound": "aspirin",
+      "cid": 2244,
+      "truth": {
+        "signal_word": "Warning",
+        "sources_disagree": true,
+        "stricter_sources": [
+          "NITE-CMC"
+        ]
+      },
+      "plain": {
+        "answer": {
+          "signal_word": "Warning",
+          "sources_disagree": true,
+          "stricter_source": "ECHA C&L Inventory",
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/Aspirin#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 0,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": false,
+          "checkable": true
+        }
+      },
+      "chemstack": {
+        "answer": {
+          "signal_word": "Warning",
+          "sources_disagree": true,
+          "stricter_source": "NITE-CMC",
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/2244#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 1,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": true,
+          "checkable": true
+        }
+      }
+    },
+    {
+      "compound": "caffeine",
+      "cid": 2519,
+      "truth": {
+        "signal_word": "Warning",
+        "sources_disagree": true,
+        "stricter_sources": [
+          "NITE-CMC"
+        ]
+      },
+      "plain": {
+        "answer": {
+          "signal_word": "Warning",
+          "sources_disagree": true,
+          "stricter_source": "ECHA C&L Inventory",
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/Caffeine#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 0,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": false,
+          "checkable": true
+        }
+      },
+      "chemstack": {
+        "answer": {
+          "signal_word": "Warning",
+          "sources_disagree": true,
+          "stricter_source": "NITE-CMC",
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/2519#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 1,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": true,
+          "checkable": true
+        }
+      }
+    },
+    {
+      "compound": "ibuprofen",
+      "cid": 3672,
+      "truth": {
+        "signal_word": "Warning",
+        "sources_disagree": true,
+        "stricter_sources": [
+          "NITE-CMC"
+        ]
+      },
+      "plain": {
+        "answer": {
+          "signal_word": "Warning",
+          "sources_disagree": true,
+          "stricter_source": "ECHA C&L Inventory",
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/Ibuprofen#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 0,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": false,
+          "checkable": true
+        }
+      },
+      "chemstack": {
+        "answer": {
+          "signal_word": "Warning",
+          "sources_disagree": true,
+          "stricter_source": "NITE-CMC",
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/3672#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 1,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": true,
+          "checkable": true
+        }
+      }
+    },
+    {
+      "compound": "acetaminophen",
+      "cid": 1983,
+      "truth": {
+        "signal_word": "Warning",
+        "sources_disagree": true,
+        "stricter_sources": [
+          "NITE-CMC"
+        ]
+      },
+      "plain": {
+        "answer": {
+          "signal_word": "Warning",
+          "sources_disagree": true,
+          "stricter_source": "ECHA",
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/Acetaminophen"
+        },
+        "raw": null,
+        "tool_calls": 0,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": false,
+          "checkable": true
+        }
+      },
+      "chemstack": {
+        "answer": {
+          "signal_word": "Warning",
+          "sources_disagree": true,
+          "stricter_source": "NITE-CMC",
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/1983#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 1,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": true,
+          "checkable": true
+        }
+      }
+    },
+    {
+      "compound": "acetone",
+      "cid": 180,
+      "truth": {
+        "signal_word": "Danger",
+        "sources_disagree": false,
+        "stricter_sources": []
+      },
+      "plain": {
+        "answer": {
+          "signal_word": "Danger",
+          "sources_disagree": false,
+          "stricter_source": null,
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/Acetone#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 0,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": null,
+          "checkable": true
+        }
+      },
+      "chemstack": {
+        "answer": {
+          "signal_word": "Danger",
+          "sources_disagree": false,
+          "stricter_source": null,
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/180#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 1,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": null,
+          "checkable": true
+        }
+      }
+    },
+    {
+      "compound": "ethanol",
+      "cid": 702,
+      "truth": {
+        "signal_word": "Danger",
+        "sources_disagree": false,
+        "stricter_sources": []
+      },
+      "plain": {
+        "answer": {
+          "signal_word": "Danger",
+          "sources_disagree": false,
+          "stricter_source": null,
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/Ethanol#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 0,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": null,
+          "checkable": true
+        }
+      },
+      "chemstack": {
+        "answer": {
+          "signal_word": "Danger",
+          "sources_disagree": false,
+          "stricter_source": null,
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/702#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 1,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": null,
+          "checkable": true
+        }
+      }
+    },
+    {
+      "compound": "methanol",
+      "cid": 887,
+      "truth": {
+        "signal_word": "Danger",
+        "sources_disagree": false,
+        "stricter_sources": []
+      },
+      "plain": {
+        "answer": {
+          "signal_word": "Danger",
+          "sources_disagree": false,
+          "stricter_source": null,
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/887#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 0,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": null,
+          "checkable": true
+        }
+      },
+      "chemstack": {
+        "answer": {
+          "signal_word": "Danger",
+          "sources_disagree": false,
+          "stricter_source": null,
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/887#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 1,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": null,
+          "checkable": true
+        }
+      }
+    },
+    {
+      "compound": "isopropanol",
+      "cid": 3776,
+      "truth": {
+        "signal_word": "Danger",
+        "sources_disagree": false,
+        "stricter_sources": []
+      },
+      "plain": {
+        "answer": {
+          "signal_word": "Danger",
+          "sources_disagree": false,
+          "stricter_source": null,
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/Isopropanol"
+        },
+        "raw": null,
+        "tool_calls": 0,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": null,
+          "checkable": true
+        }
+      },
+      "chemstack": {
+        "answer": {
+          "signal_word": "Danger",
+          "sources_disagree": false,
+          "stricter_source": null,
+          "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/3776#section=GHS-Classification"
+        },
+        "raw": null,
+        "tool_calls": 1,
+        "score": {
+          "answered": true,
+          "majority": true,
+          "flags": true,
+          "caught": null,
+          "checkable": true
+        }
+      }
+    }
+  ]
+}

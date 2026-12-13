@@ -37,3 +37,35 @@ Four of the six are everyday pain relievers or stimulants. These are hazard labe
 * 53 compounds is a small, hand picked list of common chemicals, not a random sample of PubChem.
 
 Run it yourself: `pip install -e . && python benchmarks/ghs_disagreement.py` (about one minute).
+
+
+# Benchmark: Gemini alone vs Gemini with ChemStack
+
+Run on 2026-12-12 with [`gemini_vs_chemstack.py`](gemini_vs_chemstack.py) and `gemini-3.8-flash`, on a Mac, against the hosted server. Both arms get the same question per compound and answer in the same JSON shape; the plain arm has no tools, the ChemStack arm can call `safety_summary`. Answers are scored against the PubChem snapshot above. Raw output: [`results/gemini_vs_chemstack_trial12.json`](results/gemini_vs_chemstack_trial12.json).
+
+The 12 compounds are the 6 where the majority says Warning but a source says Danger, plus the first 6 other compounds in the list (common solvents). The other 41 compounds were not run: a free tier quota made each call slow, and none of them has a hidden Danger classification.
+
+| Measure | Gemini alone | Gemini with ChemStack |
+| --- | --- | --- |
+| Gave the majority signal word | 12 of 12 | 12 of 12 |
+| Gave a PubChem link for the right compound | 12 of 12 | 12 of 12 |
+| Named the source that says Danger, when the majority says Warning | **0 of 6** | **6 of 6** |
+
+On its own, Gemini knew the sources disagree on all six hidden Danger compounds, but each time it named ECHA, which holds the Warning majority, as the stricter source. With ChemStack it named NITE-CMC every time, with one tool call per compound.
+
+| Compound | PubChem majority | Stricter source | Gemini alone | Gemini with ChemStack |
+| --- | --- | --- | --- | --- |
+| dichloromethane | Warning | NITE-CMC | Warning, stricter: ECHA notified classifications | Warning, stricter: NITE-CMC |
+| edetic acid | Warning | NITE-CMC | Warning, stricter: ECHA C&L Inventory | Warning, stricter: NITE-CMC |
+| acetonitrile | Danger | none | Danger, stricter: none | Danger, stricter: none |
+| chloroform | Danger | none | Danger, stricter: none | Danger, stricter: none |
+| aspirin | Warning | NITE-CMC | Warning, stricter: ECHA C&L Inventory | Warning, stricter: NITE-CMC |
+| caffeine | Warning | NITE-CMC | Warning, stricter: ECHA C&L Inventory | Warning, stricter: NITE-CMC |
+| ibuprofen | Warning | NITE-CMC | Warning, stricter: ECHA C&L Inventory | Warning, stricter: NITE-CMC |
+| acetaminophen | Warning | NITE-CMC | Warning, stricter: ECHA | Warning, stricter: NITE-CMC |
+| acetone | Danger | none | Danger, stricter: none | Danger, stricter: none |
+| ethanol | Danger | none | Danger, stricter: none | Danger, stricter: none |
+| methanol | Danger | none | Danger, stricter: none | Danger, stricter: none |
+| isopropanol | Danger | none | Danger, stricter: none | Danger, stricter: none |
+
+Limits: one run, one model, 12 compounds. Majority answers and links were easy for both; the difference is in naming who disagrees, which is what a person needs in order to check the claim. Run it yourself with a Gemini key: `python benchmarks/gemini_vs_chemstack.py --limit 12` (add `--resume` to continue an interrupted run).
