@@ -1,0 +1,1458 @@
+{
+  "summary": {
+    "date": "2026-12-12",
+    "compounds": 53,
+    "resolved": 53,
+    "with_ghs_data": 53,
+    "with_more_than_one_source": 50,
+    "sources_disagree_on_signal_word": 8,
+    "a_source_stricter_than_majority": 6,
+    "majority_not_danger_but_a_source_says_danger": 6,
+    "hazard_codes_outside_majority_view": 52,
+    "every_result_has_source_url": true,
+    "seconds": 56.5,
+    "danger_hidden_compounds": [
+      "dichloromethane",
+      "edetic acid",
+      "aspirin",
+      "caffeine",
+      "ibuprofen",
+      "acetaminophen"
+    ],
+    "stricter_compounds": [
+      "dichloromethane",
+      "edetic acid",
+      "aspirin",
+      "caffeine",
+      "ibuprofen",
+      "acetaminophen"
+    ],
+    "errors": []
+  },
+  "rows": [
+    {
+      "compound": "acetone",
+      "cid": 180,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/180#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 9,
+      "n_main_hazards": 1,
+      "n_outside_majority": 8,
+      "single_source_codes": [
+        "H305",
+        "H320",
+        "H335",
+        "H361",
+        "H372",
+        "H373"
+      ]
+    },
+    {
+      "compound": "ethanol",
+      "cid": 702,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/702#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 12,
+      "n_main_hazards": 2,
+      "n_outside_majority": 10,
+      "single_source_codes": [
+        "H315",
+        "H320",
+        "H335",
+        "H336",
+        "H340",
+        "H350",
+        "H360",
+        "H372",
+        "H373",
+        "H412"
+      ]
+    },
+    {
+      "compound": "methanol",
+      "cid": 887,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/887#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 12,
+      "n_main_hazards": 3,
+      "n_outside_majority": 9,
+      "single_source_codes": [
+        "H302",
+        "H303",
+        "H319",
+        "H335",
+        "H336",
+        "H360",
+        "H372"
+      ]
+    },
+    {
+      "compound": "isopropanol",
+      "cid": 3776,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/3776#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 14,
+      "n_main_hazards": 1,
+      "n_outside_majority": 13,
+      "single_source_codes": [
+        "H303",
+        "H305",
+        "H313",
+        "H318",
+        "H335",
+        "H361",
+        "H370",
+        "H372",
+        "H400",
+        "H410"
+      ]
+    },
+    {
+      "compound": "acetonitrile",
+      "cid": 6342,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/6342#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 11,
+      "n_main_hazards": 4,
+      "n_outside_majority": 7,
+      "single_source_codes": [
+        "H303",
+        "H311",
+        "H318",
+        "H341",
+        "H370",
+        "H373"
+      ]
+    },
+    {
+      "compound": "dichloromethane",
+      "cid": 6344,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/6344#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Warning",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [
+        "NITE-CMC"
+      ],
+      "signal_words_seen": [
+        "Warning",
+        "Danger"
+      ],
+      "sources_disagree_on_signal": true,
+      "stricter_than_majority": true,
+      "n_hazard_codes": 15,
+      "n_main_hazards": 2,
+      "n_outside_majority": 13,
+      "single_source_codes": [
+        "H332",
+        "H335",
+        "H341",
+        "H350",
+        "H361",
+        "H370",
+        "H372",
+        "H402",
+        "H412"
+      ]
+    },
+    {
+      "compound": "chloroform",
+      "cid": 6212,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/6212#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 19,
+      "n_main_hazards": 6,
+      "n_outside_majority": 13,
+      "single_source_codes": [
+        "H314",
+        "H318",
+        "H332",
+        "H341",
+        "H370",
+        "H401",
+        "H410",
+        "H411"
+      ]
+    },
+    {
+      "compound": "toluene",
+      "cid": 1140,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/1140#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 17,
+      "n_main_hazards": 6,
+      "n_outside_majority": 11,
+      "single_source_codes": [
+        "H303",
+        "H320",
+        "H332",
+        "H335",
+        "H361d",
+        "H362",
+        "H370",
+        "H372"
+      ]
+    },
+    {
+      "compound": "hexane",
+      "cid": 8058,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/8058#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 14,
+      "n_main_hazards": 7,
+      "n_outside_majority": 7,
+      "single_source_codes": [
+        "H317",
+        "H335",
+        "H401",
+        "H412"
+      ]
+    },
+    {
+      "compound": "diethyl ether",
+      "cid": 3283,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/3283#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 9,
+      "n_main_hazards": 3,
+      "n_outside_majority": 6,
+      "single_source_codes": [
+        "H305",
+        "H316",
+        "H320",
+        "H335",
+        "H361",
+        "H372"
+      ]
+    },
+    {
+      "compound": "ethyl acetate",
+      "cid": 8857,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/8857#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 7,
+      "n_main_hazards": 2,
+      "n_outside_majority": 5,
+      "single_source_codes": [
+        "H320",
+        "H332",
+        "H335",
+        "H370"
+      ]
+    },
+    {
+      "compound": "dimethyl sulfoxide",
+      "cid": 679,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/679#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 3,
+      "signal_word": "Warning",
+      "strictest_signal_word": "Warning",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Warning"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 5,
+      "n_main_hazards": 0,
+      "n_outside_majority": 5,
+      "single_source_codes": [
+        "H315",
+        "H319",
+        "H335",
+        "H371"
+      ]
+    },
+    {
+      "compound": "tetrahydrofuran",
+      "cid": 8028,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/8028#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 12,
+      "n_main_hazards": 4,
+      "n_outside_majority": 8,
+      "single_source_codes": [
+        "H332",
+        "H361",
+        "H370",
+        "H371",
+        "H372"
+      ]
+    },
+    {
+      "compound": "N,N-dimethylformamide",
+      "cid": 6228,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/6228#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 17,
+      "n_main_hazards": 4,
+      "n_outside_majority": 13,
+      "single_source_codes": [
+        "H303",
+        "H313",
+        "H315",
+        "H318",
+        "H320",
+        "H331",
+        "H341",
+        "H350",
+        "H370",
+        "H371",
+        "H372"
+      ]
+    },
+    {
+      "compound": "benzene",
+      "cid": 241,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/241#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 17,
+      "n_main_hazards": 7,
+      "n_outside_majority": 10,
+      "single_source_codes": [
+        "H302",
+        "H332",
+        "H335",
+        "H336",
+        "H341",
+        "H361",
+        "H370",
+        "H411",
+        "H412"
+      ]
+    },
+    {
+      "compound": "pyridine",
+      "cid": 1049,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/1049#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 19,
+      "n_main_hazards": 4,
+      "n_outside_majority": 15,
+      "single_source_codes": [
+        "H304",
+        "H311",
+        "H315",
+        "H318",
+        "H319",
+        "H335",
+        "H336",
+        "H351",
+        "H361",
+        "H370",
+        "H372",
+        "H400",
+        "H410"
+      ]
+    },
+    {
+      "compound": "acetic acid",
+      "cid": 176,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/176#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 9,
+      "n_main_hazards": 1,
+      "n_outside_majority": 8,
+      "single_source_codes": [
+        "H303",
+        "H312",
+        "H334",
+        "H370",
+        "H371",
+        "H402"
+      ]
+    },
+    {
+      "compound": "formic acid",
+      "cid": 284,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/284#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 13,
+      "n_main_hazards": 1,
+      "n_outside_majority": 12,
+      "single_source_codes": [
+        "H290",
+        "H332",
+        "H335",
+        "H361",
+        "H370",
+        "H372",
+        "H373",
+        "H402"
+      ]
+    },
+    {
+      "compound": "hydrochloric acid",
+      "cid": 313,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/313#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 12,
+      "n_main_hazards": 2,
+      "n_outside_majority": 10,
+      "single_source_codes": [
+        "H290",
+        "H301",
+        "H330",
+        "H334",
+        "H370",
+        "H372",
+        "H400"
+      ]
+    },
+    {
+      "compound": "sulfuric acid",
+      "cid": 1118,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/1118#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 9,
+      "n_main_hazards": 0,
+      "n_outside_majority": 9,
+      "single_source_codes": [
+        "H303",
+        "H330",
+        "H370",
+        "H372",
+        "H402",
+        "H410"
+      ]
+    },
+    {
+      "compound": "nitric acid",
+      "cid": 944,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/944#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 11,
+      "n_main_hazards": 2,
+      "n_outside_majority": 9,
+      "single_source_codes": [
+        "H302",
+        "H304",
+        "H370",
+        "H372",
+        "H402"
+      ]
+    },
+    {
+      "compound": "sodium hydroxide",
+      "cid": 14798,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/14798#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 8,
+      "n_main_hazards": 0,
+      "n_outside_majority": 8,
+      "single_source_codes": [
+        "H290",
+        "H315",
+        "H319",
+        "H335",
+        "H370",
+        "H402"
+      ]
+    },
+    {
+      "compound": "potassium hydroxide",
+      "cid": 14797,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/14797#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 9,
+      "n_main_hazards": 2,
+      "n_outside_majority": 7,
+      "single_source_codes": [
+        "H301",
+        "H304",
+        "H370",
+        "H372",
+        "H402"
+      ]
+    },
+    {
+      "compound": "ammonia",
+      "cid": 222,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/222#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 19,
+      "n_main_hazards": 2,
+      "n_outside_majority": 17,
+      "single_source_codes": [
+        "H220",
+        "H302",
+        "H334",
+        "H335",
+        "H341",
+        "H370",
+        "H372",
+        "H373",
+        "H402",
+        "H411",
+        "Not Classified"
+      ]
+    },
+    {
+      "compound": "hydrogen peroxide",
+      "cid": 784,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/784#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 19,
+      "n_main_hazards": 4,
+      "n_outside_majority": 15,
+      "single_source_codes": [
+        "H311",
+        "H313",
+        "H330",
+        "H331",
+        "H351",
+        "H361",
+        "H370",
+        "H372",
+        "H373",
+        "H400",
+        "H401",
+        "H402"
+      ]
+    },
+    {
+      "compound": "sodium hypochlorite",
+      "cid": 23665760,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/23665760#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 10,
+      "n_main_hazards": 3,
+      "n_outside_majority": 7,
+      "single_source_codes": [
+        "H290",
+        "H315",
+        "H371",
+        "H373",
+        "H411"
+      ]
+    },
+    {
+      "compound": "potassium permanganate",
+      "cid": 516875,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/516875#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 13,
+      "n_main_hazards": 4,
+      "n_outside_majority": 9,
+      "single_source_codes": [
+        "H335",
+        "H341",
+        "H361",
+        "H370",
+        "H372",
+        "H373"
+      ]
+    },
+    {
+      "compound": "formaldehyde",
+      "cid": 712,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/712#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 23,
+      "n_main_hazards": 6,
+      "n_outside_majority": 17,
+      "single_source_codes": [
+        "H220",
+        "H280",
+        "H315",
+        "H319",
+        "H334",
+        "H350i",
+        "H351",
+        "H372",
+        "H402",
+        "H412"
+      ]
+    },
+    {
+      "compound": "phenol",
+      "cid": 996,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/996#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 15,
+      "n_main_hazards": 4,
+      "n_outside_majority": 11,
+      "single_source_codes": [
+        "H302",
+        "H340",
+        "H360",
+        "H370",
+        "H372",
+        "H401",
+        "H412"
+      ]
+    },
+    {
+      "compound": "aniline",
+      "cid": 6115,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/6115#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 21,
+      "n_main_hazards": 9,
+      "n_outside_majority": 12,
+      "single_source_codes": [
+        "H301+H311+H331",
+        "H302",
+        "H315",
+        "H319",
+        "H332",
+        "H350",
+        "H361",
+        "H370",
+        "H373"
+      ]
+    },
+    {
+      "compound": "triethylamine",
+      "cid": 8471,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/8471#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 16,
+      "n_main_hazards": 3,
+      "n_outside_majority": 13,
+      "single_source_codes": [
+        "H301",
+        "H312",
+        "H370",
+        "H372",
+        "H373",
+        "H411",
+        "H412"
+      ]
+    },
+    {
+      "compound": "sodium azide",
+      "cid": 33557,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/33557#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 10,
+      "n_main_hazards": 3,
+      "n_outside_majority": 7,
+      "single_source_codes": [
+        "H300+H310",
+        "H314",
+        "H318",
+        "H370",
+        "H372"
+      ]
+    },
+    {
+      "compound": "sodium borohydride",
+      "cid": 4311764,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/4311764#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 2,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 8,
+      "n_main_hazards": 4,
+      "n_outside_majority": 4,
+      "single_source_codes": [
+        "H311",
+        "H332",
+        "H335",
+        "H360"
+      ]
+    },
+    {
+      "compound": "lithium aluminum hydride",
+      "cid": 28112,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/28112#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 2,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 6,
+      "n_main_hazards": 2,
+      "n_outside_majority": 4,
+      "single_source_codes": [
+        "H220",
+        "H360",
+        "H371"
+      ]
+    },
+    {
+      "compound": "iodine",
+      "cid": 807,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/807#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Warning",
+        "Danger"
+      ],
+      "sources_disagree_on_signal": true,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 12,
+      "n_main_hazards": 4,
+      "n_outside_majority": 8,
+      "single_source_codes": [
+        "H302+H312+H332",
+        "H317",
+        "H330"
+      ]
+    },
+    {
+      "compound": "bromine",
+      "cid": 24408,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/24408#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 9,
+      "n_main_hazards": 3,
+      "n_outside_majority": 6,
+      "single_source_codes": [
+        "H290",
+        "H301",
+        "H370",
+        "H372",
+        "H410"
+      ]
+    },
+    {
+      "compound": "copper sulfate",
+      "cid": 24462,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/24462#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Warning",
+        "Danger"
+      ],
+      "sources_disagree_on_signal": true,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 15,
+      "n_main_hazards": 5,
+      "n_outside_majority": 10,
+      "single_source_codes": [
+        "H301",
+        "H314",
+        "H317",
+        "H335",
+        "H341",
+        "H361",
+        "H370",
+        "H372",
+        "H373"
+      ]
+    },
+    {
+      "compound": "silver nitrate",
+      "cid": 24470,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/24470#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 14,
+      "n_main_hazards": 4,
+      "n_outside_majority": 10,
+      "single_source_codes": [
+        "H290",
+        "H300",
+        "H302",
+        "H335",
+        "H360",
+        "H360D",
+        "H361",
+        "H370",
+        "H372"
+      ]
+    },
+    {
+      "compound": "mercuric chloride",
+      "cid": 24085,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/24085#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 16,
+      "n_main_hazards": 7,
+      "n_outside_majority": 9,
+      "single_source_codes": [
+        "H300+H310",
+        "H315",
+        "H318",
+        "H319",
+        "H360",
+        "H361",
+        "H370"
+      ]
+    },
+    {
+      "compound": "ethidium bromide",
+      "cid": 14710,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/14710#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 3,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 4,
+      "n_main_hazards": 3,
+      "n_outside_majority": 1,
+      "single_source_codes": [
+        "H331"
+      ]
+    },
+    {
+      "compound": "acrylamide",
+      "cid": 6579,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/6579#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 5,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 18,
+      "n_main_hazards": 10,
+      "n_outside_majority": 8,
+      "single_source_codes": [
+        "H311",
+        "H316",
+        "H360",
+        "H370",
+        "Not Classified",
+        "Reported as not meeting GHS hazard criteria by 169 of 169 companies. For more detailed information, please visit  ECHA C&L website."
+      ]
+    },
+    {
+      "compound": "sodium dodecyl sulfate",
+      "cid": 3423265,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/3423265#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 15,
+      "n_main_hazards": 3,
+      "n_outside_majority": 12,
+      "single_source_codes": [
+        "H310",
+        "H312",
+        "H332",
+        "H370",
+        "H373",
+        "H400",
+        "H401"
+      ]
+    },
+    {
+      "compound": "tromethamine",
+      "cid": 6503,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/6503#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 1,
+      "signal_word": "Warning",
+      "strictest_signal_word": "Warning",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Warning"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 3,
+      "n_main_hazards": 3,
+      "n_outside_majority": 0,
+      "single_source_codes": []
+    },
+    {
+      "compound": "edetic acid",
+      "cid": 6049,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/6049#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Warning",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [
+        "NITE-CMC"
+      ],
+      "signal_words_seen": [
+        "Warning",
+        "Danger"
+      ],
+      "sources_disagree_on_signal": true,
+      "stricter_than_majority": true,
+      "n_hazard_codes": 15,
+      "n_main_hazards": 1,
+      "n_outside_majority": 14,
+      "single_source_codes": [
+        "H302",
+        "H303",
+        "H312",
+        "H315",
+        "H320",
+        "H332",
+        "H335",
+        "H361",
+        "H372",
+        "H373",
+        "H401",
+        "H402",
+        "H411"
+      ]
+    },
+    {
+      "compound": "glycerol",
+      "cid": 753,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/753#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 1,
+      "signal_word": null,
+      "strictest_signal_word": null,
+      "stricter_sources": [],
+      "signal_words_seen": [],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 2,
+      "n_main_hazards": 0,
+      "n_outside_majority": 2,
+      "single_source_codes": []
+    },
+    {
+      "compound": "aspirin",
+      "cid": 2244,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/2244#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 2,
+      "signal_word": "Warning",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [
+        "NITE-CMC"
+      ],
+      "signal_words_seen": [
+        "Warning",
+        "Danger"
+      ],
+      "sources_disagree_on_signal": true,
+      "stricter_than_majority": true,
+      "n_hazard_codes": 12,
+      "n_main_hazards": 1,
+      "n_outside_majority": 11,
+      "single_source_codes": [
+        "H315",
+        "H316",
+        "H334",
+        "H335",
+        "H360",
+        "H370",
+        "H371",
+        "H372",
+        "H373",
+        "H412"
+      ]
+    },
+    {
+      "compound": "caffeine",
+      "cid": 2519,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/2519#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Warning",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [
+        "NITE-CMC"
+      ],
+      "signal_words_seen": [
+        "Warning",
+        "Danger"
+      ],
+      "sources_disagree_on_signal": true,
+      "stricter_than_majority": true,
+      "n_hazard_codes": 6,
+      "n_main_hazards": 1,
+      "n_outside_majority": 5,
+      "single_source_codes": [
+        "H301",
+        "H332",
+        "H360",
+        "H402",
+        "H412"
+      ]
+    },
+    {
+      "compound": "ibuprofen",
+      "cid": 3672,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/3672#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 2,
+      "signal_word": "Warning",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [
+        "NITE-CMC"
+      ],
+      "signal_words_seen": [
+        "Warning",
+        "Danger"
+      ],
+      "sources_disagree_on_signal": true,
+      "stricter_than_majority": true,
+      "n_hazard_codes": 10,
+      "n_main_hazards": 3,
+      "n_outside_majority": 7,
+      "single_source_codes": [
+        "H319",
+        "H335",
+        "H360",
+        "H361",
+        "H362",
+        "H371",
+        "H373",
+        "H401",
+        "H411"
+      ]
+    },
+    {
+      "compound": "acetaminophen",
+      "cid": 1983,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/1983#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 3,
+      "signal_word": "Warning",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [
+        "NITE-CMC"
+      ],
+      "signal_words_seen": [
+        "Warning",
+        "Danger"
+      ],
+      "sources_disagree_on_signal": true,
+      "stricter_than_majority": true,
+      "n_hazard_codes": 12,
+      "n_main_hazards": 1,
+      "n_outside_majority": 11,
+      "single_source_codes": [
+        "H335",
+        "H341",
+        "H370",
+        "H371",
+        "H372",
+        "H373",
+        "H411",
+        "H412"
+      ]
+    },
+    {
+      "compound": "naproxen",
+      "cid": 156391,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/156391#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 1,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 6,
+      "n_main_hazards": 4,
+      "n_outside_majority": 2,
+      "single_source_codes": []
+    },
+    {
+      "compound": "warfarin",
+      "cid": 54678486,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/54678486#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 14,
+      "n_main_hazards": 6,
+      "n_outside_majority": 8,
+      "single_source_codes": [
+        "H319",
+        "H362",
+        "H370",
+        "H373",
+        "H402",
+        "H412"
+      ]
+    },
+    {
+      "compound": "nicotine",
+      "cid": 89594,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/89594#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 4,
+      "signal_word": "Danger",
+      "strictest_signal_word": "Danger",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Danger"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 13,
+      "n_main_hazards": 4,
+      "n_outside_majority": 9,
+      "single_source_codes": [
+        "H301",
+        "H335",
+        "H341",
+        "H361",
+        "H370",
+        "H400",
+        "H401"
+      ]
+    },
+    {
+      "compound": "metformin",
+      "cid": 4091,
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/4091#section=GHS-Classification",
+      "has_ghs_data": true,
+      "n_sources": 2,
+      "signal_word": "Warning",
+      "strictest_signal_word": "Warning",
+      "stricter_sources": [],
+      "signal_words_seen": [
+        "Warning"
+      ],
+      "sources_disagree_on_signal": false,
+      "stricter_than_majority": false,
+      "n_hazard_codes": 3,
+      "n_main_hazards": 1,
+      "n_outside_majority": 2,
+      "single_source_codes": [
+        "H315",
+        "H319"
+      ]
+    }
+  ]
+}

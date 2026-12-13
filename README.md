@@ -21,6 +21,16 @@ Built for [Agent Stack 48](https://lablab.build/ai-hackathons/agent-stack-48-ai-
 
 Every lookup includes `source_url`, a PubChem, UniProt or NCBI page a person can open to verify it. Every computation reports the sandbox it ran in.
 
+## Why it matters: measured
+
+Hazard sources often disagree, and a single answer hides that. We ran ChemStack's safety code over 53 common lab chemicals and drugs, a list fixed before any result was seen ([benchmark and raw data](benchmarks/README.md)):
+
+* For **6 of 53**, the majority classification says Warning while at least one source says Danger: aspirin, ibuprofen, acetaminophen, caffeine, dichloromethane and EDTA.
+* Across all sources PubChem lists **639 hazard statements**; only **172 (27%)** are in the majority view. A tool that returns one classification per compound drops the other 467.
+* **53 of 53** results came back with a PubChem link a person can open to check them.
+
+ChemStack returns the majority view first, then every statement with who reports it, and names the stricter sources instead of hiding them. These are hazard labels for the pure chemical, not advice about taking a medicine.
+
 ## Use the hosted server
 
 Point any MCP client at `https://chemstack.vercel.app/mcp`. In Claude Code:
@@ -126,6 +136,14 @@ pytest                              # offline tests with recorded PubChem shaped
 CHEMSTACK_LIVE=1 pytest tests/test_live.py -v   # real calls: aspirin, caffeine, ibuprofen, TP53, BRCA1, insulin
 CHEMSTACK_LIVE=1 CHEMSTACK_LIVE_SANDBOX=1 pytest tests/test_live.py -v   # also a real Sandcovery sandbox (uses free vCPU hours)
 ```
+
+## Limits
+
+* ChemStack reports what PubChem, UniProt and NCBI say; it does not decide which hazard source is right. The person does, with the evidence in front of them.
+* GHS labels describe the pure chemical. They are not dosing advice and do not replace a supplier's Safety Data Sheet.
+* Properties are computed by PubChem, not measured in a lab.
+* The first RDKit call starts a fresh sandbox and takes about 45 seconds; later calls take about 5 seconds.
+* Public databases only: no proprietary compound libraries, and no clinical or patient data.
 
 ## Data sources
 
