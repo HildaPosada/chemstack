@@ -208,6 +208,7 @@
   .wk { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
   .wk-row { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 14px; }
   .wk-row:first-child { border-top: 0; }
+  @media (max-width: 560px) { .wk-row { grid-template-columns: 84px minmax(0, 1fr); gap: 8px; padding: 10px 12px; } }
   .wk-k { color: var(--muted); font-weight: 600; }
   .wk-v { overflow-wrap: anywhere; }
   .wk-ok { color: #12703a; font-weight: 700; }
@@ -773,12 +774,13 @@ async function loadWellknown() {
   const set = (id, html) => { $(id).innerHTML = html; };
   const ok = (t) => `<span class="wk-ok">${esc(t)}</span>`;
   const bad = (t) => `<span class="wk-bad">${esc(t)}</span>`;
+  const okJson = (r) => { if (!r.ok) throw new Error(`Wellknown ${r.status}`); return r.json(); };
   try {
     const q = "chemistry";
     const [search, record, status] = await Promise.all([
-      fetch(`${WK}/search?q=${encodeURIComponent(q)}&limit=100`).then((r) => r.json()),
-      fetch(`${WK}/agents/chemstack`).then((r) => r.json()),
-      fetch(`${WK}/agents/chemstack/status`).then((r) => r.json()),
+      fetch(`${WK}/search?q=${encodeURIComponent(q)}&limit=100`).then(okJson),
+      fetch(`${WK}/agents/chemstack`).then(okJson),
+      fetch(`${WK}/agents/chemstack/status`).then(okJson),
     ]);
     const results = search.results || [];
     const trusted = results.filter((r) => r.status === "live" && r.claimVerified && (r.protocols || []).includes("mcp"));
@@ -794,7 +796,7 @@ async function loadWellknown() {
     const match = ep && ep.url === "https://chemstack.vercel.app/mcp";
     set("wk-endpoint", ep ? `<code>${esc(ep.url)}</code> ${match ? ok("matches this server") : ""}` : "not listed");
   } catch (e) {
-    set("wk-rank", `Could not reach Wellknown from this browser. Open the record below.`);
+    set("wk-rank", `Could not reach Wellknown from this browser right now. Open the record below.`);
     ["wk-status", "wk-owner", "wk-endpoint"].forEach((id) => set(id, "…"));
   }
 }
