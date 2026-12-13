@@ -503,6 +503,7 @@
   }
   .brief-trace [role="status"] { flex: 1 1 14rem; min-width: 0; }
   .brief-trace a { color: #4e2782; padding-block: 5px; text-underline-offset: 3px; }
+  @media (max-width: 560px), (pointer: coarse) { .brief-trace a { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; } }
   .brief-network {
     display: grid;
     grid-template-columns: minmax(130px, .36fr) minmax(0, 1fr);
