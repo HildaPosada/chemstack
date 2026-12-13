@@ -60,6 +60,17 @@ It prints every tool call as it happens, then the cited answer. Set `GEMINI_MODE
 
 In a [real run](examples/sample_output.md), Gemini 3.8 Flash discovered the tools on its own, called `run_chem_analysis`, `safety_summary` and `protein_lookup` in one round, found naproxen closest to ibuprofen (Tanimoto 0.42, computed in a Sandcovery sandbox), reported ibuprofen's majority GHS hazards while flagging NITE-CMC's stricter classification, and cited a PubChem or UniProt page for every fact.
 
+## Found through Wellknown, not a hard coded URL
+
+An agent should not have to trust a URL someone pasted. [`examples/find_on_wellknown.py`](examples/find_on_wellknown.py) does what an agent would do: it asks the [Wellknown](https://wellknown.network/agents/chemstack) index for a chemistry tool, keeps only MCP servers that are live and whose owner is verified, reads the endpoint from the record, connects and asks a question. No API key needed.
+
+```bash
+python examples/find_on_wellknown.py            # need "chemistry", compound aspirin
+python examples/gemini_agent.py --discover      # the Gemini agent finds ChemStack the same way
+```
+
+On Dec 12, 2026, Wellknown returned 64 results for "chemistry", and ChemStack was the only one with a verified owner. Wellknown had checked it 27 times with 27 passes and a median response of 138 ms. The demo page's "Connect an agent" tab loads these numbers live from Wellknown's public API.
+
 ## Quick start
 
 Requires Python 3.10 or newer.

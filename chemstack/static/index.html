@@ -205,6 +205,13 @@
   summary { cursor: pointer; color: var(--muted); font-size: 13px; }
   pre { background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 12px; overflow: auto; font-size: 13px; }
   pre.raw { max-height: 360px; }
+  .wk { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .wk-row { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 14px; }
+  .wk-row:first-child { border-top: 0; }
+  .wk-k { color: var(--muted); font-weight: 600; }
+  .wk-v { overflow-wrap: anywhere; }
+  .wk-ok { color: #12703a; font-weight: 700; }
+  .wk-bad { color: #a3261b; font-weight: 700; }
   .endpoint { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
   .endpoint pre { margin: 0; }
   .spinner { display: inline-block; width: 15px; height: 15px; border: 2px solid var(--line); border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 7px; }
@@ -682,6 +689,15 @@ caffeine</textarea></div>
       <div class="card">
         <h2>Connect your agent</h2>
         <p class="meta">ChemStack speaks MCP over streamable HTTP. Any MCP client can use it.</p>
+        <h3>How an agent finds it: live from Wellknown</h3>
+        <p class="meta">An agent does not need this page. It asks the Wellknown index for a chemistry tool, keeps only MCP servers that are live and whose owner is verified, and connects to the endpoint in the record. These numbers load from Wellknown's public API right now.</p>
+        <div class="wk" id="wk" aria-live="polite">
+          <div class="wk-row"><span class="wk-k">Search</span><span class="wk-v" id="wk-rank">Asking Wellknown…</span></div>
+          <div class="wk-row"><span class="wk-k">Status</span><span class="wk-v" id="wk-status">…</span></div>
+          <div class="wk-row"><span class="wk-k">Ownership</span><span class="wk-v" id="wk-owner">…</span></div>
+          <div class="wk-row"><span class="wk-k">Endpoint</span><span class="wk-v" id="wk-endpoint">…</span></div>
+        </div>
+        <div class="source"><a href="https://wellknown.network/agents/chemstack" target="_blank" rel="noopener">Wellknown record ↗</a><a href="https://wellknown.network/api/v1/agents/chemstack/status" target="_blank" rel="noopener">Raw status JSON ↗</a><a href="https://github.com/HildaPosada/chemstack/blob/main/examples/find_on_wellknown.py" target="_blank" rel="noopener">Discovery script ↗</a></div>
         <h3>Endpoint</h3>
         <div class="endpoint"><pre id="s-url"></pre><button class="ghost" id="copy-url" type="button" aria-label="Copy MCP endpoint">Copy</button></div>
         <p class="note" id="copy-status" role="status" hidden></p>
@@ -752,6 +768,37 @@ function sampleResult(endpoint, options) {
 
 const mcpUrl = recordedPreview ? "https://chemstack.vercel.app/mcp" : location.origin + "/mcp";
 $("s-url").textContent = mcpUrl;
+async function loadWellknown() {
+  const WK = "https://wellknown.network/api/v1";
+  const set = (id, html) => { $(id).innerHTML = html; };
+  const ok = (t) => `<span class="wk-ok">${esc(t)}</span>`;
+  const bad = (t) => `<span class="wk-bad">${esc(t)}</span>`;
+  try {
+    const q = "chemistry";
+    const [search, record, status] = await Promise.all([
+      fetch(`${WK}/search?q=${encodeURIComponent(q)}&limit=100`).then((r) => r.json()),
+      fetch(`${WK}/agents/chemstack`).then((r) => r.json()),
+      fetch(`${WK}/agents/chemstack/status`).then((r) => r.json()),
+    ]);
+    const results = search.results || [];
+    const trusted = results.filter((r) => r.status === "live" && r.claimVerified && (r.protocols || []).includes("mcp"));
+    const names = trusted.map((r) => r.name || r.handle).join(", ");
+    set("wk-rank", `Query "${esc(q)}": ${esc(search.total)} results, ${ok(trusted.length + " live MCP " + (trusted.length === 1 ? "server" : "servers") + " with a verified owner")}${names ? `: ${esc(names)}` : ""}`);
+    const rel = status.reliability || {};
+    const live = status.status === "live";
+    set("wk-status", `${live ? ok("live") : bad(status.status || "unknown")}${rel.probes ? ` · ${esc(rel.okCount)} of ${esc(rel.probes)} independent checks passed in ${esc(rel.windowDays)} days · median ${esc(rel.p50Ms)} ms` : ""}`);
+    const v = record.verification || {};
+    const proof = (v.proofs || [])[0];
+    set("wk-owner", v.claimed ? `${ok("verified")}${proof ? ` by ${esc(proof.method.replaceAll("_", " "))} on ${esc(proof.target)}` : ""}` : bad("not claimed"));
+    const ep = (record.endpoints || (record.declared || {}).endpoints || [])[0];
+    const match = ep && ep.url === "https://chemstack.vercel.app/mcp";
+    set("wk-endpoint", ep ? `<code>${esc(ep.url)}</code> ${match ? ok("matches this server") : ""}` : "not listed");
+  } catch (e) {
+    set("wk-rank", `Could not reach Wellknown from this browser. Open the record below.`);
+    ["wk-status", "wk-owner", "wk-endpoint"].forEach((id) => set(id, "…"));
+  }
+}
+loadWellknown();
 $("s-claude").textContent = `claude mcp add --transport http chemstack ${mcpUrl}`;
 $("s-json").textContent = JSON.stringify({mcpServers: {chemstack: {type: "http", url: mcpUrl}}}, null, 2);
 $("copy-url").onclick = async () => {

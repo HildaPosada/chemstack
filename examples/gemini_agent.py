@@ -9,6 +9,7 @@ sources ChemStack returns.
     python examples/gemini_agent.py
     python examples/gemini_agent.py "Is acetone more hazardous than ethanol? Cite sources."
     python examples/gemini_agent.py --url http://localhost:8000/mcp "..."
+    python examples/gemini_agent.py --discover   # find the server through Wellknown first
 """
 
 from __future__ import annotations
@@ -136,8 +137,24 @@ def main() -> None:
     parser.add_argument("question", nargs="?", default=DEFAULT_QUESTION)
     parser.add_argument("--url", default=os.environ.get("CHEMSTACK_MCP_URL", DEFAULT_URL), help="ChemStack MCP endpoint")
     parser.add_argument("--model", default=None, help="Gemini model id (default: newest available Flash)")
+    parser.add_argument("--discover", action="store_true", help="find the endpoint through Wellknown (live, owner verified MCP servers only)")
     args = parser.parse_args()
+    if args.discover:
+        args.url = asyncio.run(discover())
     asyncio.run(run(args.question, args.url, args.model))
+
+
+async def discover(need: str = "chemistry") -> str:
+    """Ask Wellknown for a live, owner verified chemistry MCP server and return its endpoint."""
+    import httpx
+
+    from find_on_wellknown import endpoint_of, find_server
+
+    async with httpx.AsyncClient(timeout=20) as client:
+        summary, record = await find_server(need, client)
+    url = endpoint_of(record)
+    print(f'Wellknown "{need}": {summary["total"]} results, trusted: {", ".join(summary["trusted"])}; using {url}\n')
+    return url
 
 
 if __name__ == "__main__":
