@@ -7,148 +7,708 @@
 <meta name="description" content="An MCP server that gives AI agents real chemistry and biology data from PubChem, UniProt and NCBI, and runs RDKit in isolated Sandcovery sandboxes. Every answer carries its source.">
 <style>
   :root {
-    --bg: #070b1f; --panel: #0e1430; --panel2: #141b3d; --line: #24306a;
-    --text: #e8ecff; --muted: #9aa5d6; --blue: #38bdf8; --violet: #a78bfa;
-    --good: #34d399; --warn: #fbbf24; --bad: #f87171;
+    color-scheme: light;
+    --page: #f5f7fb;
+    --surface: #fff;
+    --soft: #f1f5fa;
+    --ink: #101927;
+    --muted: #526176;
+    --line: #dce4ed;
+    --blue: #075dc5;
+    --blue-deep: #034b9f;
+    --radius: 24px;
+    --shadow: 0 14px 44px rgba(31, 56, 94, .07);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: radial-gradient(1200px 600px at 20% -10%, #18245a 0%, var(--bg) 55%) fixed; color: var(--text);
-         font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  a { color: var(--blue); }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  [hidden] { display: none !important; }
+  a { color: var(--blue-deep); text-underline-offset: .18em; }
+  a:hover { color: var(--blue); }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  button, input, select, textarea { font: inherit; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .65; cursor: wait; }
   code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; }
-  header h1 { font-size: 40px; margin: 0; letter-spacing: -0.5px; }
-  header h1 span { background: linear-gradient(90deg, var(--blue), var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  header p.lead { font-size: 18px; color: var(--muted); max-width: 760px; margin: 8px 0 14px; }
-  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-  .pill { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--muted); background: var(--panel); }
-  .pill b { color: var(--text); font-weight: 600; }
-  .endpoint { display: flex; gap: 8px; align-items: center; margin: 14px 0 26px; flex-wrap: wrap; }
-  .endpoint code { background: var(--panel2); border: 1px solid var(--line); padding: 8px 12px; border-radius: 8px; color: var(--blue); }
-  nav.tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 18px; flex-wrap: wrap; }
-  nav.tabs button { background: none; border: 0; color: var(--muted); padding: 10px 14px; font-size: 15px; cursor: pointer; border-bottom: 2px solid transparent; }
-  nav.tabs button.active { color: var(--text); border-bottom-color: var(--violet); }
-  section.tab { display: none; } section.tab.active { display: block; }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
-  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
-  input, select, textarea { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 15px; width: 100%; }
-  textarea { min-height: 104px; resize: vertical; }
-  .grow { flex: 1 1 280px; } .fixed { flex: 0 0 180px; }
-  button.go { background: linear-gradient(90deg, #2563eb, #7c3aed); color: white; border: 0; border-radius: 8px; padding: 11px 18px; font-size: 15px; font-weight: 600; cursor: pointer; }
-  button.ghost { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; cursor: pointer; }
-  button:disabled { opacity: .6; cursor: wait; }
-  .examples { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
-  .examples a { margin-right: 10px; cursor: pointer; text-decoration: none; border-bottom: 1px dotted var(--blue); }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 16px; }
-  .card h2 { margin: 0 0 4px; font-size: 20px; } .card h3 { margin: 18px 0 8px; font-size: 15px; color: var(--violet); text-transform: uppercase; letter-spacing: .6px; }
+  code { overflow-wrap: anywhere; }
+  p { margin: 0 0 14px; }
+  .wrap { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+  .site-header { border-bottom: 1px solid var(--line); background: var(--surface); }
+  .topbar { min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand, .top-links { display: flex; align-items: center; gap: 16px; }
+  .brand { gap: 9px; color: var(--ink); font-size: 18px; font-weight: 750; letter-spacing: -.045em; text-decoration: none; }
+  .brand-mark { width: 28px; height: 28px; border-radius: 9px; position: relative; background: #e2efff; }
+  .brand-mark::before, .brand-mark::after { content: ""; position: absolute; border-radius: 50%; background: var(--blue); }
+  .brand-mark::before { width: 10px; height: 10px; left: 6px; top: 6px; }
+  .brand-mark::after { width: 7px; height: 7px; right: 6px; bottom: 6px; }
+  .top-links a { font-size: 14px; font-weight: 600; text-decoration: none; }
+  .top-links .quiet-link { color: var(--muted); }
+  .connect-link { border: 0; border-radius: 100px; background: #e7f0ff; color: var(--blue-deep); padding: 9px 15px; font-size: 14px; font-weight: 650; white-space: nowrap; }
+  .connect-link:hover { background: #d8e9ff; }
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.13fr) minmax(0, .87fr);
+    align-items: center;
+    gap: clamp(20px, 4vw, 64px);
+    min-height: 370px;
+    padding: 42px 0 46px;
+  }
+  .hero h1 {
+    max-width: 10ch;
+    margin: 0;
+    font-size: clamp(48px, 6.8vw, 84px);
+    font-weight: 760;
+    line-height: .97;
+    letter-spacing: -.065em;
+    word-spacing: .025em;
+  }
+  .hero h1 span { color: var(--blue); }
+  .lead { margin: 22px 0 0; max-width: 47ch; color: var(--muted); font-size: clamp(16px, 1.85vw, 20px); line-height: 1.45; }
+  .hero-art {
+    position: relative;
+    isolation: isolate;
+    min-height: 298px;
+    overflow: hidden;
+    border-radius: 34px;
+    background: radial-gradient(ellipse at 75% 24%, #fafeff, transparent 47%),
+      radial-gradient(ellipse at 31% 72%, #a6c9f9, transparent 72%), #dceafa;
+    box-shadow: inset 0 0 0 1px rgba(62, 108, 165, .09);
+  }
+  .orbit {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 76%;
+    height: 57%;
+    border: 1px solid rgba(54, 108, 173, .27);
+    border-radius: 50%;
+    transform: translate(-50%, -50%) rotate(var(--angle));
+  }
+  .orbit-one { --angle: -27deg; }
+  .orbit-two { --angle: 29deg; }
+  .orbit-three { --angle: 78deg; }
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle at 28% 23%, #f9feff, #a8d2fb 27%, #528ee0 56%, #173f89 100%);
+    box-shadow: inset -6px -9px 22px rgba(19, 55, 116, .28), 7px 14px 24px rgba(30, 73, 135, .24);
+  }
+  .orb-core { width: 111px; aspect-ratio: 1; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+  .orb-top { width: 43px; aspect-ratio: 1; top: 18%; right: 19%; }
+  .orb-bottom { width: 56px; aspect-ratio: 1; bottom: 14%; left: 18%; }
+  .orb-edge { width: 25px; aspect-ratio: 1; bottom: 19%; right: 17%; }
+  .workspace { scroll-margin-top: 20px; }
+  .workspace > h2 { margin: 0 0 12px; font-size: 27px; letter-spacing: -.045em; }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    padding: 4px;
+    background: #e8eef6;
+    border-radius: 15px;
+    margin-bottom: 12px;
+  }
+  .tabs button {
+    min-height: 42px;
+    padding: 8px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 650;
+  }
+  .tabs button:hover { color: var(--ink); }
+  .tabs button[aria-selected="true"] { background: var(--surface); border-color: #e1e8f0; color: var(--ink); box-shadow: 0 2px 5px rgba(31, 56, 94, .08); }
+  .query-panel, .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(16px, 3vw, 28px); }
+  .query-panel { box-shadow: var(--shadow); }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+  .grow { flex: 1 1 260px; min-width: 0; }
+  .fixed { flex: 0 1 190px; min-width: 0; }
+  .analysis-fields { align-items: flex-start; }
+  .analysis-options { flex-basis: 290px; }
+  .analysis-options label:not(:first-child) { margin-top: 10px; }
+  .actions { margin-top: 14px; align-items: center; }
+  label { display: block; margin: 0 0 6px; color: var(--muted); font-size: 14px; font-weight: 650; }
+  input, select, textarea {
+    width: 100%;
+    min-height: 46px;
+    background: var(--soft);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  textarea { min-height: 130px; resize: vertical; }
+  .go, .ghost {
+    min-height: 46px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 9px 17px;
+    font-size: 15px;
+    font-weight: 650;
+  }
+  .go { background: var(--blue); color: #fff; }
+  .go:hover:not(:disabled) { background: var(--blue-deep); }
+  .ghost { background: var(--soft); border-color: var(--line); color: var(--ink); }
+  .ghost:hover:not(:disabled) { background: #e5edf8; }
+  .examples { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+  .examples button {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--line);
+    border-radius: 100px;
+    background: var(--surface);
+    color: var(--blue-deep);
+    padding: 5px 10px;
+    text-align: left;
+    font-size: 13px;
+  }
+  .examples button:hover { background: var(--soft); }
+  .card { margin-top: 14px; }
+  .card h2 { margin: 0 0 4px; font-size: clamp(23px, 3vw, 31px); line-height: 1.15; letter-spacing: -.045em; overflow-wrap: anywhere; }
+  .card h2 .meta { letter-spacing: normal; font-weight: 600; }
+  .card h3 { margin: 22px 0 8px; font-size: 17px; letter-spacing: -.015em; }
+  .card p { overflow-wrap: anywhere; }
   .meta { color: var(--muted); font-size: 14px; }
-  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 10px; }
-  .stat { background: var(--panel2); border-radius: 8px; padding: 10px 12px; } .stat b { display: block; font-size: 18px; } .stat span { color: var(--muted); font-size: 12px; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--muted); font-weight: 500; }
-  .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
-  .b-warn { background: rgba(251,191,36,.15); color: var(--warn); } .b-bad { background: rgba(248,113,113,.15); color: var(--bad); } .b-good { background: rgba(52,211,153,.15); color: var(--good); }
-  .source { margin-top: 14px; font-size: 14px; } .source a { margin-right: 14px; }
-  .note { font-size: 13px; color: var(--muted); font-style: italic; margin-top: 10px; }
-  .sandbox { border-left: 3px solid var(--violet); padding: 8px 12px; background: var(--panel2); border-radius: 6px; margin-top: 14px; font-size: 14px; }
-  .bar { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--blue), var(--violet)); }
-  .mols { display: flex; flex-wrap: wrap; gap: 12px; } .mols figure { margin: 0; background: #fff; border-radius: 10px; padding: 4px; } .mols figcaption { color: #222; text-align: center; font-size: 13px; padding-bottom: 4px; }
-  details { margin-top: 12px; } summary { cursor: pointer; color: var(--muted); font-size: 13px; }
-  pre.raw { background: #050815; border: 1px solid var(--line); border-radius: 8px; padding: 12px; max-height: 360px; overflow: auto; font-size: 12px; color: #c7d0ff; }
-  pre.snippet { background: #050815; border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 13px; }
-  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--muted); border-top-color: var(--violet); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 16px 0 10px; }
+  .stat { min-width: 0; background: var(--soft); border-radius: 13px; padding: 10px 12px; overflow-wrap: anywhere; }
+  .stat b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 12px; }
+  .hazards { margin-top: 18px; padding: 15px; background: var(--soft); border: 1px solid var(--line); border-radius: 16px; }
+  .hazards h3 { margin-top: 0; }
+  .hazards p:last-child { margin-bottom: 0; }
+  .table-scroll { overflow-x: auto; border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 650; }
+  tr:last-child td { border-bottom: 0; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 100px; font-size: 12px; font-weight: 750; white-space: nowrap; }
+  .b-warn { background: #fff1cf; color: #704601; }
+  .b-bad { background: #fde7e9; color: #9f2632; }
+  .b-good { background: #dff5eb; color: #146348; }
+  .source { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 14px; font-size: 14px; }
+  .note { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+  .sandbox { margin-top: 14px; padding: 12px; border-left: 3px solid var(--blue); background: var(--soft); border-radius: 8px; font-size: 14px; }
+  .bar { height: 8px; border-radius: 4px; background: var(--blue); }
+  .mols { display: flex; flex-wrap: wrap; gap: 12px; }
+  .mols figure { max-width: 100%; margin: 0; border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+  .mols svg { display: block; max-width: 100%; height: auto; }
+  .mols figcaption { text-align: center; font-size: 13px; padding-bottom: 4px; }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  pre { background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 12px; overflow: auto; font-size: 13px; }
+  pre.raw { max-height: 360px; }
+  .endpoint { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+  .endpoint pre { margin: 0; }
+  .spinner { display: inline-block; width: 15px; height: 15px; border: 2px solid var(--line); border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 7px; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  footer { margin-top: 40px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
+  footer { margin: 37px 0 0; padding: 18px 0 26px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+  @media (max-width: 720px) {
+    .wrap { width: min(100% - 32px, 1120px); }
+    .hero { min-height: 0; padding: 32px 0; gap: 22px; grid-template-columns: 1fr; }
+    .hero h1 { max-width: 13ch; }
+    .hero-art { display: none; }
+    .grid2 { grid-template-columns: minmax(0, 1fr); }
+    .fixed, .analysis-options { flex: 1 1 190px; }
+  }
+  @media (max-width: 480px) {
+    .topbar { min-height: 58px; }
+    .top-links { gap: 9px; }
+    .top-links .quiet-link { display: none; }
+    .hero h1 { font-size: clamp(42px, 10vw, 52px); }
+    .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .row > .grow, .row > .fixed { flex-basis: 100%; }
+    .row > .go { width: 100%; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hazards { padding: 10px; }
+    .hazards th, .hazards td { padding: 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+  :root {
+    --page: #f4f0e7;
+    --surface: #fffdf7;
+    --soft: #f5f0e4;
+    --ink: #161b26;
+    --muted: #514c48;
+    --line: #c4bcad;
+    --blue: #2137bf;
+    --blue-deep: #172894;
+    --radius: 0;
+    --shadow: none;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --serif: Georgia, "Times New Roman", serif;
+  }
+  body { background: var(--page); }
+  .wrap { width: min(1240px, calc(100% - 52px)); }
+  .site-header { background: var(--page); border-color: var(--ink); }
+  .topbar { min-height: 57px; }
+  .brand { font: 800 21px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: -.065em; }
+  .brand-mark { width: 20px; height: 20px; border-radius: 0; background: var(--blue); transform: rotate(-10deg); }
+  .brand-mark::before { width: 7px; height: 7px; top: 3px; left: 3px; background: #fff; }
+  .brand-mark::after { width: 4px; height: 4px; bottom: 3px; right: 3px; background: #fff; }
+  .top-links a { font: 600 12px/1.4 var(--mono); }
+  .connect-link, .connect-link:hover { border: 1px solid var(--ink); background: transparent; color: var(--ink); border-radius: 0; box-shadow: 3px 3px 0 var(--ink); font: 650 12px/1.4 var(--mono); }
+  .connect-link:hover { background: var(--ink); color: var(--surface); }
+  .masthead {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(235px, .65fr);
+    align-items: end;
+    gap: 23px;
+    padding: clamp(25px, 4.3vw, 58px) 0 24px;
+  }
+  .masthead h1 { margin: 0; font: 400 clamp(56px, 9vw, 127px)/.83 var(--serif); letter-spacing: -.096em; word-spacing: .06em; }
+  .masthead h1 em { color: var(--blue); font-weight: 400; padding-right: .09em; }
+  .masthead p { max-width: 30ch; margin: 0 0 3px; padding: 4px 0 4px 16px; border-left: 2px solid var(--blue); color: var(--muted); font-size: 15px; line-height: 1.45; }
+  .workspace { border-top: 2px solid var(--ink); padding-top: 0; }
+  .workspace > h2 { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 0; background: transparent; border-bottom: 1px solid var(--ink); border-radius: 0; padding: 0; margin: 0 0 15px; }
+  .tabs button { min-height: 40px; padding: 8px 15px; border: 0; border-right: 1px solid var(--ink); border-radius: 0; font: 650 12px/1.3 var(--mono); color: var(--ink); }
+  .tabs button[aria-selected="true"] { background: var(--blue); color: white; box-shadow: none; }
+  .tabs button:hover:not([aria-selected="true"]) { background: #e7e0d3; }
+  .query-panel, .card { border: 1px solid var(--ink); border-radius: 0; padding: 15px; }
+  .query-panel { background: transparent; box-shadow: none; }
+  #tab-compound .query-panel { background: var(--blue); color: #fff; border-color: var(--blue-deep); }
+  #tab-compound .query-panel label, #tab-compound .examples { color: #f0f2ff; }
+  #tab-compound .query-panel label { margin-bottom: 4px; }
+  .row { gap: 8px; }
+  label, .examples, .meta, .note { font-family: var(--mono); font-size: 12px; }
+  input, select, textarea, .go, .ghost { border-radius: 0; }
+  input, select, textarea { background: var(--surface); border-color: var(--ink); min-height: 40px; }
+  .go, .ghost { min-height: 40px; }
+  #tab-compound .go { color: var(--ink); background: #f9cb6c; border-color: var(--ink); font-family: var(--mono); box-shadow: 3px 3px 0 #111624; }
+  #tab-compound .go:hover:not(:disabled) { background: #ffe19e; }
+  #tab-compound .query-panel :focus-visible { outline-color: #ffd67c; }
+  .examples { margin-top: 8px; }
+  .examples button { border-radius: 0; padding: 4px 7px; font: inherit; }
+  #tab-compound .examples button { border-color: #c8d2ff55; color: #f2f3ff; background: transparent; }
+  #tab-compound .examples button:hover { background: #fff2; }
+  .case-file { padding: 0; margin-top: 18px; }
+  .case-top { display: flex; justify-content: space-between; align-items: start; gap: 14px; padding: 15px 17px; border-bottom: 1px solid var(--ink); }
+  .case-top h2 { margin: 0; font: 400 clamp(42px, 6vw, 81px)/.94 var(--serif); letter-spacing: -.073em; }
+  .case-top .meta { margin-top: 5px; }
+  .case-index { display: grid; justify-items: end; gap: 4px; padding-left: 11px; border-left: 1px solid var(--line); white-space: nowrap; font: 650 11px/1.45 var(--mono); }
+  .case-index b { font: 650 clamp(18px, 3vw, 31px)/1.1 var(--mono); color: var(--blue); }
+  .case-body { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(245px, .85fr); }
+  .case-evidence, .case-properties { min-width: 0; padding: 16px 17px; }
+  .case-properties { background: var(--soft); border-left: 1px solid var(--ink); }
+  .case-file h3 { margin: 0 0 9px; font: 650 12px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+  .case-properties h3:not(:first-child) { margin-top: 15px; }
+  .case-properties .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 0; }
+  .case-properties .stat { border-radius: 0; background: var(--surface); padding: 6px 8px; }
+  .case-properties .stat b { font: 700 14px/1.35 var(--mono); }
+  .case-properties .stat span { font-size: 11px; }
+  .case-properties p { margin-bottom: 8px; }
+  .source-verdicts { display: grid; grid-template-columns: repeat(auto-fit, minmax(142px, 1fr)); gap: 1px; background: var(--ink); border: 1px solid var(--ink); margin-bottom: 13px; }
+  .verdict { min-width: 0; padding: 9px 11px; background: #f2eadd; }
+  .verdict[data-kind="warning"] { background: #fae0a7; }
+  .verdict[data-kind="danger"] { background: #f7b9a6; }
+  .verdict b { display: block; color: var(--ink); font: 400 clamp(22px, 3.35vw, 43px)/1 var(--serif); letter-spacing: -.055em; overflow-wrap: anywhere; }
+  .verdict span { display: block; margin-top: 5px; font: 650 11px/1.3 var(--mono); overflow-wrap: anywhere; }
+  .code-filter { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 9px; }
+  .code-filter button { border-radius: 0; border: 1px solid var(--ink); padding: 5px 8px; background: transparent; color: var(--ink); font: 650 11px/1.45 var(--mono); }
+  .code-filter button:hover { background: #e4e9ff; }
+  .code-filter button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .code-inspector { border: 1px solid var(--ink); padding: 10px; min-height: 86px; }
+  .code-inspector strong { line-height: 1.25; display: block; }
+  .code-attribution { display: flex; gap: 4px 14px; flex-wrap: wrap; font: 600 11px/1.45 var(--mono); margin: 6px 0 0; color: var(--muted); }
+  .code-rate { color: var(--blue-deep); }
+  .verdict .trace-marker { margin-top: 8px; padding-top: 5px; border-top: 1px solid #161b2645; font-size: 10px; }
+  .trace-marker[data-reports="true"] { color: #182886; font-weight: 800; }
+  .trace-marker[data-reports="true"]::before { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 5px 1px 0; background: currentColor; }
+  .trace-marker[data-reports="false"] { color: #51443e; }
+  .case-file .source { font: 650 12px/1.45 var(--mono); }
+  .case-file details { margin-top: 9px; }
+  .case-file pre { margin-bottom: 0; }
+  .table-scroll, .stat, pre { border-radius: 0; }
+  .full-sources table { min-width: 290px; }
+  .b-warn { color: #5c3800; background: #fae0a7; }
+  .b-bad { color: #751e12; background: #f7c2b2; }
+  @media (max-width: 760px) {
+    .wrap { width: calc(100% - 28px); }
+    .masthead { grid-template-columns: 1fr; gap: 12px; }
+    .masthead h1 { font-size: clamp(48px, 12vw, 88px); }
+    .masthead p { max-width: 48ch; }
+    .case-body { grid-template-columns: minmax(0, 1fr); }
+    .case-properties { border-left: 0; border-top: 1px solid var(--ink); }
+  }
+  @media (max-width: 480px) {
+    .tabs { display: grid; grid-template-columns: repeat(2, 1fr); border-bottom: 0; }
+    .tabs button { border-bottom: 1px solid var(--ink); }
+    .tabs button:nth-child(even) { border-right: 0; }
+    .case-evidence, .case-properties, .case-top { padding: 11px; }
+    .case-index { font-size: 10px; }
+    .source-verdicts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .masthead h1 { line-height: .9; }
+  }
+  :root {
+    color-scheme: dark;
+    --page: #100d1e;
+    --surface: #1c172e;
+    --soft: #211b37;
+    --ink: #f8f3ff;
+    --muted: #ccc1e0;
+    --line: #4d3f69;
+    --blue: #d8f77c;
+    --blue-deep: #e6fcb2;
+    --shadow: none;
+    --signal: #dcf785;
+    --radius: 18px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  body { background: radial-gradient(900px 390px at 30% 5%, #30205b 0%, #100d1e 82%) no-repeat, var(--page); }
+  .wrap { width: min(1180px, calc(100% - 48px)); }
+  .site-header { background: #100d1ec9; border-color: #51416c; }
+  .topbar { min-height: 59px; }
+  .brand { font-size: 21px; }
+  .brand-mark { background: #d1eb79; border-radius: 6px; }
+  .brand-mark::before, .brand-mark::after { background: #241648; border-radius: 2px; }
+  .connect-link, .connect-link:hover { background: #251a43; color: #f5eeff; border: 1px solid #725daa; }
+  .connect-link:hover { background: #3a2b5c; }
+  .brief { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); align-items: center; gap: clamp(20px, 5vw, 60px); padding: 36px 0 24px; }
+  .brief-kicker { color: #d2bfdc; font: 700 11px/1.4 var(--mono); letter-spacing: .095em; text-transform: uppercase; margin-bottom: 13px; }
+  .brief h1 { margin: 0; font-size: clamp(46px, 6.1vw, 86px); font-weight: 750; line-height: .97; letter-spacing: -.062em; word-spacing: .035em; }
+  .brief h1 em { color: var(--signal); font-style: normal; }
+  .brief-copy > p:not(.brief-kicker) { margin: 17px 0; max-width: 46ch; color: var(--muted); line-height: 1.5; }
+  .brief-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .go { background: var(--signal); color: #221634; font-weight: 750; }
+  .go:hover:not(:disabled) { background: #effab1; }
+  .ghost:hover:not(:disabled), .examples button:hover { background: #34294e; }
+  .brief-actions a { font-size: 13px; font-weight: 650; }
+  .brief-demo {
+    min-width: 0;
+    border-radius: 17px;
+    overflow: hidden;
+    color: #23183c;
+    background: #fbf8fe;
+    border: 1px solid #cebee8;
+    box-shadow: 0 16px 46px #0e0a1c72;
+  }
+  .brief-demo-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #e3d9f2; }
+  .brief-demo-top h2 { margin: 0; font-size: 17px; letter-spacing: -.025em; }
+  .brief-live { padding: 3px 7px; color: #4d306e; background: #ebdef7; border-radius: 5px; font: 700 10px/1.35 var(--mono); white-space: nowrap; }
+  .brief-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; border-bottom: 1px solid #e3d9f2; }
+  .brief-steps button { width: 100%; min-height: 38px; text-align: center; color: #4b3c69; font: 700 11px/1.4 var(--mono); padding: 6px 2px; border: 0; border-right: 1px solid #e3d9f2; background: #f2edf9; }
+  .brief-steps li:last-child button { border-right: 0; }
+  .brief-steps button[aria-current="step"] { color: #fff; background: #543291; opacity: 1; }
+  .brief-steps button:disabled { cursor: default; }
+  .brief-demo :focus-visible { outline-color: #6742a3; outline-offset: -2px; }
+  .brief-output { min-height: 225px; padding: 14px 16px; }
+  .brief-output h3 { font-size: 22px; margin: 0 0 4px; letter-spacing: -.04em; }
+  .brief-output p { color: #524463; font-size: 14px; margin: 4px 0 10px; }
+  .brief-empty { min-height: 195px; display: grid; align-content: center; justify-items: center; text-align: center; }
+  .brief-empty p { max-width: 33ch; margin: 0; }
+  .branch { width: 100%; height: 59px; max-width: 184px; position: relative; display: grid; place-items: center; margin-bottom: 7px; }
+  .branch::before, .branch::after { content: ""; width: 64%; height: 1px; position: absolute; transform: rotate(17deg); background: #7552ad; }
+  .branch::after { transform: rotate(-17deg); }
+  .branch i { position: absolute; border: 1px solid #8066a8; background: #e7d6f9; width: 13px; height: 13px; border-radius: 100%; z-index: 1; }
+  .branch i:nth-child(1) { left: 18%; top: 23px; background: #a27bd1; }
+  .branch i:nth-child(2) { right: 18%; top: 8px; background: #f2cf8d; }
+  .branch i:nth-child(3) { right: 18%; bottom: 8px; background: #efb8c0; }
+  .brief-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 11px 0 0; }
+  .brief-metrics > div { min-width: 0; padding: 8px; background: #eee7f6; border-radius: 8px; overflow-wrap: anywhere; }
+  .brief-metrics dt { font-size: 11px; color: #4f3b6e; }
+  .brief-metrics dd { margin: 3px 0 0; font-size: 16px; font-weight: 800; }
+  .brief-controls { display: flex; gap: 10px; align-items: center; padding: 0 16px 14px; }
+  .brief-controls .go, .brief-output .go { min-height: 38px; padding: 5px 11px; border-radius: 8px; background: #52308b; color: white; font-size: 13px; }
+  .brief-controls .go:hover, .brief-output .go:hover { background: #3e226e; }
+  .brief-verdicts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: 5px; margin: 0 0 9px; }
+  .brief-verdict { padding: 6px 8px; border-radius: 7px; background: #eae2f6; }
+  .brief-verdict[data-kind="warning"] { background: #ffedbc; }
+  .brief-verdict[data-kind="danger"] { background: #fbd1d9; }
+  .brief-verdict b { display: block; font-size: 18px; letter-spacing: -.04em; }
+  .brief-verdict span { display: block; font-size: 11px; overflow-wrap: anywhere; }
+  .brief-codes { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 7px; }
+  .brief-codes button { border: 1px solid #9f88ba; border-radius: 6px; color: #38245a; background: #f6effb; padding: 4px 8px; font: 700 12px/1.3 var(--mono); }
+  .brief-codes button[aria-pressed="true"] { border-color: #52308b; background: #52308b; color: #fff; }
+  .brief-trace { font-size: 13px; font-weight: 700; }
+  .brief-trace p { font-size: 12px; font-weight: 500; margin: 3px 0 0; }
+  .brief-links { display: flex; flex-wrap: wrap; gap: 7px 12px; margin: 10px 0; }
+  .brief-links a { color: #4e238b; font-weight: 750; font-size: 13px; }
+  .tabs { background: #261e3e; }
+  .tabs button[aria-selected="true"] { background: #392953; border-color: #725c9c; }
+  .card h2 { letter-spacing: -.035em; }
+  .b-warn { color: #fbe3a3; background: #4b3c24; }
+  .b-bad { color: #ffcad7; background: #4d2b42; }
+  .b-good { color: #c9ef9a; background: #2a4227; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  @media (max-width: 710px) {
+    .wrap { width: calc(100% - 30px); }
+    .brief { grid-template-columns: minmax(0, 1fr); padding: 24px 0 17px; }
+    .brief h1 { font-size: clamp(44px, 11.5vw, 68px); }
+    .brief-output { min-height: 172px; }
+    .brief-empty { min-height: 148px; }
+  }
+
+  .workspace { border-color: var(--line); }
+  .workspace > h2 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; margin: 0 0 10px; }
+  .query-panel, .card { border-radius: var(--radius); border-color: var(--line); }
+  .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 0; padding: 4px; gap: 3px; border-radius: 12px; }
+  .tabs button { border: 1px solid transparent; border-radius: 9px; color: var(--muted); }
+  .tabs button:hover:not([aria-selected="true"]) { background: #33274c; }
+  #tab-compound .query-panel { background: var(--surface); color: var(--ink); border-color: var(--line); }
+  #tab-compound .go { background: var(--signal); box-shadow: none; }
+  #tab-compound .examples button { color: var(--ink); }
+  .case-file { overflow: hidden; }
+  .case-index b, .case-file .source a { color: var(--signal); }
+  .case-top, .case-properties { border-color: var(--line); }
+  .case-properties .stat { color: var(--ink); }
+  .verdict b, .verdict span { color: #211531; }
+  .case-evidence .code-filter button { border-color: #a393b9; color: var(--ink); }
+  .case-evidence .code-filter button:hover { color: #221634; }
+  .case-evidence .code-filter button[aria-pressed="true"] { color: #221634; background: var(--signal); }
+  .receipt-text { background: #f1eafa; color: #23183c; border-color: #d5c5e5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .brief-output summary { color: #523b6e; }
+  @media (max-width: 480px) { .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .brief-verdicts { gap: 9px; margin: 10px 0 13px; }
+  .brief-verdict { padding: 9px 10px; border: 1px solid #71564260; border-radius: 10px; }
+  .brief-verdict b { font-size: clamp(23px, 3.25vw, 37px); line-height: 1.08; font-weight: 760; }
+  .brief-verdict span { font-size: 12px; line-height: 1.35; }
+  .brief-verdict .brief-report { font-size: 11px; margin-top: 6px; padding-top: 5px; border-top: 1px solid #54394942; }
+  .brief-report[data-reports="true"] { font-weight: 800; color: #412072; }
+  .brief-output { container-type: inline-size; }
+  .brief-codes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .brief-codes button { min-width: 0; min-height: 34px; padding: 4px 2px; font-size: 14px; }
+  @container (min-width: 495px) {
+    .brief-codes { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+    .brief-codes button { padding-inline: 1px; }
+  }
+  @container (max-width: 250px) {
+    .brief-codes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  .brief-trace { margin-top: 9px; padding: 8px 9px; border: 1px solid #d6c8e6; border-radius: 7px; }
+  .brief-network {
+    display: grid;
+    grid-template-columns: minmax(130px, .36fr) minmax(0, 1fr);
+    max-width: 760px;
+    min-height: 122px;
+    align-items: stretch;
+    margin: 4px 0 26px auto;
+    border: 1px solid #4d3f69;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #1c172e;
+  }
+  .brief-network-graphic {
+    position: relative;
+    min-height: 116px;
+    background: radial-gradient(ellipse at center, #303d52, #211a38 78%);
+  }
+  #source-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .brief-network-copy { align-self: center; padding: 11px 15px; }
+  .brief-network-copy h2 { font-size: 14px; margin: 0 0 7px; }
+  .brief-network-copy ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; gap: 9px; margin: 0; padding: 0; }
+  .brief-network-copy b, .brief-network-copy span { display: block; }
+  .brief-network-copy b { font-size: 13px; color: #e7fbbb; overflow-wrap: anywhere; }
+  .brief-network-copy span { color: #d0c6df; font-size: 11px; }
+  .workspace-light {
+    color-scheme: light;
+    background: #f5f4f9;
+    color: #221c31;
+    --surface: #fff;
+    --soft: #f1edf7;
+    --ink: #221c31;
+    --muted: #554967;
+    --line: #d8cfe2;
+    --blue: #553392;
+    --blue-deep: #4e2782;
+    padding: 24px 0 1px;
+  }
+  .workspace-light .workspace { border-top: 0; }
+  .workspace-light .workspace > h2 { font: 750 24px/1.3 system-ui, sans-serif; }
+  .workspace-light .tabs { background: #eae3f3; }
+  .workspace-light .tabs button { font: 650 14px/1.3 system-ui, sans-serif; }
+  .workspace-light .tabs button[aria-selected="true"] { color: var(--ink); background: white; border-color: var(--line); }
+  .workspace-light .tabs button:hover:not([aria-selected="true"]), .workspace-light .ghost:hover:not(:disabled), .workspace-light .examples button:hover { background: #e4d9f3; }
+  .workspace-light input, .workspace-light textarea, .workspace-light select { border-color: var(--line); }
+  #tab-analysis .analysis-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 290px);
+    align-items: start;
+  }
+  #tab-analysis .query-panel .meta, #tab-analysis label { overflow-wrap: anywhere; }
+  #tab-analysis #a-mols {
+    min-block-size: calc(5lh + 22px);
+    max-inline-size: 100%;
+    line-height: 1.5;
+  }
+  @media (max-width: 680px) {
+    #tab-analysis .analysis-fields { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 480px) {
+    #tab-analysis .actions > button { width: 100%; }
+  }
+  .workspace-light .go, .workspace-light #tab-compound .go { color: white; background: var(--blue); }
+  .workspace-light .go:hover:not(:disabled) { background: var(--blue-deep); }
+  .workspace-light #tab-compound .query-panel label, .workspace-light #tab-compound .examples, .workspace-light #tab-compound .examples button { color: var(--muted); }
+  .workspace-light #tab-compound .examples button { border-color: var(--line); }
+  .workspace-light #tab-compound .query-panel :focus-visible { outline-color: var(--blue); }
+  .workspace-light label, .workspace-light .meta, .workspace-light .note, .workspace-light .examples { font: 500 14px/1.5 system-ui, sans-serif; }
+  .workspace-light .case-index b, .workspace-light .case-file .source a, .workspace-light .bar { color: var(--blue-deep); }
+  .workspace-light .bar { background: var(--blue); }
+  .workspace-light .b-warn { color: #664100; background: #fbe9b7; }
+  .workspace-light .b-bad { color: #822437; background: #fae0e7; }
+  .workspace-light .b-good { color: #2d5a3b; background: #dceee0; }
+  @media (max-width: 480px) {
+    .brief-network { grid-template-columns: 106px minmax(0, 1fr); }
+    .brief-network-copy ul { grid-template-columns: 1fr; gap: 4px; }
+    .brief-network-copy span { font-size: 10px; }
+  }
 </style>
 </head>
 <body>
+<header class="site-header">
+  <div class="wrap topbar">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>ChemStack</a>
+    <nav class="top-links" aria-label="Project">
+      <a class="quiet-link" href="https://wellknown.network/agents/chemstack" target="_blank" rel="noopener">Wellknown ↗</a>
+      <a class="quiet-link" href="https://github.com/HildaPosada/chemstack" target="_blank" rel="noopener">GitHub ↗</a>
+      <button class="connect-link" id="open-connect" type="button">Connect an agent</button>
+    </nav>
+  </div>
+</header>
+<main>
 <div class="wrap">
-  <header>
-    <h1>Chem<span>Stack</span></h1>
-    <p class="lead">Grounded chemistry and biology for AI agents. An MCP server that gives any agent real data from PubChem, UniProt and NCBI, and runs RDKit in isolated Sandcovery sandboxes. Every answer carries its source, so the person stays in charge of the final call.</p>
-    <div class="pills">
-      <span class="pill"><b>6</b> MCP tools</span>
-      <span class="pill">PubChem · UniProt · NCBI Gene</span>
-      <span class="pill">RDKit in Sandcovery sandboxes</span>
-      <span class="pill">Built for Agent Stack 48</span>
-      <a class="pill" href="https://wellknown.network/agents/chemstack" target="_blank" rel="noopener">Verified on Wellknown ↗</a>
-      <a class="pill" href="https://github.com/HildaPosada/chemstack" target="_blank" rel="noopener">GitHub ↗</a>
+<section class="brief" aria-labelledby="brief-title">
+  <div class="brief-copy">
+    <p class="brief-kicker">Agent Stack 48 / Live demo</p>
+    <h1 id="brief-title">One compound.<br><em>Two verdicts.</em></h1>
+    <p>See what happens when hazard sources disagree. Follow a live PubChem lookup from the compound record to the exact code each source reports.</p>
+    <div class="brief-actions">
+      <button id="run-brief" class="go" type="button">Run live aspirin check <span aria-hidden="true">↗</span></button>
+      <a href="#workspace">Explore all tools <span aria-hidden="true">↓</span></a>
     </div>
-    <div class="endpoint"><span class="meta">MCP endpoint</span><code id="mcp-url">/mcp</code><button class="ghost" id="copy-url">Copy</button></div>
-  </header>
+  </div>
+  <article class="brief-demo" aria-labelledby="brief-demo-title">
+    <div class="brief-demo-top">
+      <h2 id="brief-demo-title">Aspirin evidence brief</h2>
+      <span id="brief-live" class="brief-live">Ready</span>
+    </div>
+    <ol class="brief-steps" aria-label="Walkthrough steps">
+      <li><button type="button" data-brief-step="0" aria-current="step" disabled>1. Identify</button></li>
+      <li><button type="button" data-brief-step="1" disabled>2. Compare</button></li>
+      <li><button type="button" data-brief-step="2" disabled>3. Verify</button></li>
+    </ol>
+    <div id="brief-output" class="brief-output">
+      <div class="brief-empty">
+        <div class="branch" aria-hidden="true"><i></i><i></i><i></i></div>
+        <h3>Start with the record</h3>
+        <p>Identify aspirin, compare the source classifications, then open the records that back them up.</p>
+      </div>
+    </div>
+    <div id="brief-controls" class="brief-controls" hidden>
+      <button id="brief-next" class="go" type="button">Compare sources</button>
+    </div>
+    <p id="brief-announcement" class="sr-only" role="status"></p>
+  </article>
+</section>
+<section class="brief-network" aria-labelledby="network-title">
+  <div class="brief-network-graphic" aria-hidden="true"><canvas id="source-map"></canvas></div>
+  <div class="brief-network-copy">
+    <h2 id="network-title">Source network</h2>
+    <ul>
+      <li><b>PubChem</b><span>Compounds and hazards</span></li>
+      <li><b>UniProt</b><span>Reviewed proteins</span></li>
+      <li><b>NCBI Gene</b><span>Gene records</span></li>
+    </ul>
+  </div>
+</section>
+</div>
+<div class="workspace-light">
+<div class="wrap">
+  <section class="workspace" id="workspace" aria-labelledby="workspace-title">
+    <h2 id="workspace-title">Explore all tools</h2>
+    <div class="tabs" role="tablist" aria-label="ChemStack tools">
+      <button id="tool-compound" type="button" role="tab" aria-selected="true" aria-controls="tab-compound">Compound</button>
+      <button id="tool-biology" type="button" role="tab" aria-selected="false" aria-controls="tab-biology" tabindex="-1">Protein &amp; gene</button>
+      <button id="tool-analysis" type="button" role="tab" aria-selected="false" aria-controls="tab-analysis" tabindex="-1">RDKit analysis</button>
+      <button id="tool-connect" type="button" role="tab" aria-selected="false" aria-controls="tab-connect" tabindex="-1">Connect an agent</button>
+    </div>
 
-  <nav class="tabs">
-    <button class="active" data-tab="compound">Compound</button>
-    <button data-tab="biology">Protein and gene</button>
-    <button data-tab="analysis">Sandbox analysis (RDKit)</button>
-    <button data-tab="connect">Connect an agent</button>
-  </nav>
+    <section id="tab-compound" role="tabpanel" aria-labelledby="tool-compound">
+      <div class="query-panel">
+        <form class="row" id="f-compound">
+          <div class="grow"><label for="c-q">Compound name, CAS number, SMILES or PubChem CID</label><input id="c-q" value="caffeine" autocomplete="off"></div>
+          <button class="go" type="submit">Look up</button>
+        </form>
+        <div class="examples">Try: <button type="button" data-fill="c-q">caffeine</button><button type="button" data-fill="c-q">ibuprofen</button><button type="button" data-fill="c-q">aspirin</button><button type="button" data-fill="c-q">acetone</button><button type="button" data-fill="c-q">CN1C=NC2=C1C(=O)N(C(=O)N2C)C</button></div>
+      </div>
+      <div id="o-compound"></div>
+    </section>
 
-  <section class="tab active" id="tab-compound">
-    <form class="row" id="f-compound">
-      <div class="grow"><label for="c-q">Compound name, CAS number, SMILES or PubChem CID</label><input id="c-q" value="aspirin" autocomplete="off"></div>
-      <button class="go" type="submit">Look up</button>
-    </form>
-    <div class="examples">Try: <a data-fill="c-q">caffeine</a><a data-fill="c-q">ibuprofen</a><a data-fill="c-q">50-78-2</a><a data-fill="c-q">acetone</a><a data-fill="c-q">CN1C=NC2=C1C(=O)N(C(=O)N2C)C</a></div>
-    <div id="o-compound"></div>
-  </section>
+    <section id="tab-biology" role="tabpanel" aria-labelledby="tool-biology" hidden>
+      <div class="query-panel">
+        <form class="row" id="f-biology">
+          <div class="grow"><label for="b-q">Gene symbol or protein name</label><input id="b-q" value="TP53" autocomplete="off"></div>
+          <div class="fixed"><label for="b-org">Organism</label>
+            <select id="b-org"><option>human</option><option>mouse</option><option>rat</option><option>zebrafish</option><option>fruit fly</option><option>worm</option><option>yeast</option><option>e. coli</option><option>any</option></select></div>
+          <button class="go" type="submit">Look up</button>
+        </form>
+        <div class="examples">Try: <button type="button" data-fill="b-q">BRCA1</button><button type="button" data-fill="b-q">insulin</button><button type="button" data-fill="b-q">insulin receptor</button><button type="button" data-fill="b-q">EGFR</button></div>
+      </div>
+      <div id="o-biology"></div>
+    </section>
 
-  <section class="tab" id="tab-biology">
-    <form class="row" id="f-biology">
-      <div class="grow"><label for="b-q">Gene symbol or protein name</label><input id="b-q" value="TP53" autocomplete="off"></div>
-      <div class="fixed"><label for="b-org">Organism</label>
-        <select id="b-org"><option>human</option><option>mouse</option><option>rat</option><option>zebrafish</option><option>fruit fly</option><option>worm</option><option>yeast</option><option>e. coli</option><option>any</option></select></div>
-      <button class="go" type="submit">Look up</button>
-    </form>
-    <div class="examples">Try: <a data-fill="b-q">BRCA1</a><a data-fill="b-q">insulin</a><a data-fill="b-q">insulin receptor</a><a data-fill="b-q">EGFR</a></div>
-    <div id="o-biology"></div>
-  </section>
-
-  <section class="tab" id="tab-analysis">
-    <p class="meta">RDKit runs in an isolated Sandcovery sandbox, never on this server. Only ChemStack's fixed script runs there and molecules travel as data. The first run sets the sandbox up (about 45 seconds); later runs take a few seconds.</p>
-    <form id="f-analysis">
-      <div class="row">
-        <div class="grow"><label for="a-mols">Molecules, one per line (put the reference first)</label><textarea id="a-mols">ibuprofen
+    <section id="tab-analysis" role="tabpanel" aria-labelledby="tool-analysis" hidden>
+      <div class="query-panel">
+        <p class="meta">RDKit runs in an isolated Sandcovery sandbox, never on this server. Only ChemStack's fixed script runs there and molecules travel as data. The first run sets up the sandbox in about 45 seconds. Later runs take a few seconds.</p>
+        <form id="f-analysis">
+          <div class="row analysis-fields">
+            <div class="grow"><label for="a-mols">Molecules, one per line (put the reference first)</label><textarea id="a-mols" rows="5">ibuprofen
 naproxen
 aspirin
 caffeine</textarea></div>
-        <div class="fixed" style="flex-basis:260px">
-          <label for="a-kind">Analysis</label>
-          <select id="a-kind"><option value="similarity">Similarity to the first molecule</option><option value="descriptors">Descriptors and drug likeness</option><option value="substructure">Substructure search</option><option value="draw">Draw structures</option></select>
-          <label for="a-pat" style="margin-top:10px">Pattern (SMARTS), for substructure or highlighting</label>
-          <input id="a-pat" placeholder="C(=O)[OH]  carboxylic acid">
+            <div class="fixed analysis-options">
+              <label for="a-kind">Analysis</label>
+              <select id="a-kind"><option value="similarity">Similarity to the first molecule</option><option value="descriptors">Descriptors and drug likeness</option><option value="substructure">Substructure search</option><option value="draw">Draw structures</option></select>
+              <label for="a-pat">Pattern (SMARTS), for substructure or highlighting</label>
+              <input id="a-pat" placeholder="C(=O)[OH]  carboxylic acid">
+            </div>
+          </div>
+          <div class="row actions"><button class="go" type="submit">Run in sandbox</button><button class="ghost" type="button" id="warm">Warm up sandbox</button><span id="warm-status" class="meta" role="status"></span></div>
+        </form>
+      </div>
+      <div id="o-analysis"></div>
+    </section>
+
+    <section id="tab-connect" role="tabpanel" aria-labelledby="tool-connect" hidden>
+      <div class="card">
+        <h2>Connect your agent</h2>
+        <p class="meta">ChemStack speaks MCP over streamable HTTP. Any MCP client can use it.</p>
+        <h3>Endpoint</h3>
+        <div class="endpoint"><pre id="s-url"></pre><button class="ghost" id="copy-url" type="button" aria-label="Copy MCP endpoint">Copy</button></div>
+        <p class="note" id="copy-status" role="status" hidden></p>
+        <h3>Claude Code</h3><pre class="snippet" id="s-claude"></pre>
+        <h3>Any MCP client (JSON config)</h3><pre class="snippet" id="s-json"></pre>
+        <h3>Run it yourself</h3><pre class="snippet">git clone https://github.com/HildaPosada/chemstack && cd chemstack
+pip install -e . && python -m chemstack.server</pre>
+        <h3>Tools</h3>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="MCP tools">
+        <table>
+          <tr><th>Tool</th><th>What it does</th></tr>
+          <tr><td><code>compound_lookup</code></td><td>Name, CAS, SMILES or CID to PubChem identity</td></tr>
+          <tr><td><code>compound_properties</code></td><td>Computed properties and a Lipinski verdict</td></tr>
+          <tr><td><code>safety_summary</code></td><td>GHS hazards: the majority view first, every source listed, stricter ones flagged</td></tr>
+          <tr><td><code>protein_lookup</code></td><td>UniProt function, diseases, locations and solved structures</td></tr>
+          <tr><td><code>gene_search</code></td><td>NCBI Gene summary, location and PubMed article count</td></tr>
+          <tr><td><code>run_chem_analysis</code></td><td>RDKit similarity, substructure, descriptors and drawings in a Sandcovery sandbox</td></tr>
+        </table>
         </div>
       </div>
-      <div class="row" style="margin-top:10px"><button class="go" type="submit">Run in sandbox</button><button class="ghost" type="button" id="warm">Warm up sandbox</button><span id="warm-status" class="meta"></span></div>
-    </form>
-    <div id="o-analysis"></div>
+    </section>
   </section>
 
-  <section class="tab" id="tab-connect">
-    <div class="card">
-      <h2>Connect your agent</h2>
-      <p class="meta">ChemStack speaks MCP over streamable HTTP. Any MCP client can use it.</p>
-      <h3>Endpoint</h3><pre class="snippet" id="s-url"></pre>
-      <h3>Claude Code</h3><pre class="snippet" id="s-claude"></pre>
-      <h3>Any MCP client (JSON config)</h3><pre class="snippet" id="s-json"></pre>
-      <h3>Run it yourself</h3><pre class="snippet">git clone https://github.com/HildaPosada/chemstack && cd chemstack
-pip install -e . && python -m chemstack.server</pre>
-      <h3>Tools</h3>
-      <table>
-        <tr><th>Tool</th><th>What it does</th></tr>
-        <tr><td><code>compound_lookup</code></td><td>Name, CAS, SMILES or CID to PubChem identity</td></tr>
-        <tr><td><code>compound_properties</code></td><td>Computed properties and a Lipinski verdict</td></tr>
-        <tr><td><code>safety_summary</code></td><td>GHS hazards: the majority view first, every source listed, stricter ones flagged</td></tr>
-        <tr><td><code>protein_lookup</code></td><td>UniProt function, diseases, locations and solved structures</td></tr>
-        <tr><td><code>gene_search</code></td><td>NCBI Gene summary, location and PubMed article count</td></tr>
-        <tr><td><code>run_chem_analysis</code></td><td>RDKit similarity, substructure, descriptors and drawings in a Sandcovery sandbox</td></tr>
-      </table>
-    </div>
-  </section>
-
-  <footer>Data: PubChem and NCBI (U.S. National Library of Medicine) and UniProt. Computed values are estimates, and GHS data does not replace a supplier's Safety Data Sheet. Code is MIT licensed on <a href="https://github.com/HildaPosada/chemstack">GitHub</a>.</footer>
+  <footer>Data: PubChem and NCBI (U.S. National Library of Medicine) and UniProt. Computed values are estimates, and GHS data does not replace a supplier's Safety Data Sheet. Code is MIT licensed on <a href="https://github.com/HildaPosada/chemstack">GitHub</a>. Listed on <a href="https://wellknown.network/agents/chemstack">Wellknown</a>.</footer>
 </div>
+</div>
+</main>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -157,65 +717,226 @@ const na = (v, unit = "") => (v === null || v === undefined || v === "") ? "n/a"
 const link = (label, url) => url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>` : "";
 const raw = (obj) => `<details><summary>Raw tool output (what the agent sees)</summary><pre class="raw">${esc(JSON.stringify(obj, null, 2))}</pre></details>`;
 const signalBadge = (w) => !w ? `<span class="badge b-good">no signal word</span>` : `<span class="badge ${w === "Danger" ? "b-bad" : "b-warn"}">${esc(w)}</span>`;
-const loading = (msg) => `<div class="card"><span class="spinner"></span>${esc(msg)}</div>`;
-const notFound = (o) => `<div class="card"><h2>${o.temporary ? "Temporarily unavailable" : "Not found"}</h2><p>${esc(o.message)}</p>${o.hint ? `<p class="meta">${esc(o.hint)}</p>` : ""}${o.source_url ? `<div class="source">${link("Search the source directly", o.source_url)}</div>` : ""}</div>`;
+const loading = (msg) => `<div class="card" role="status"><span class="spinner" aria-hidden="true"></span>${esc(msg)}</div>`;
+const notFound = (o) => `<div class="card" role="alert"><h2>${o.temporary ? "Temporarily unavailable" : "Not found"}</h2><p>${esc(o.message)}</p>${o.hint ? `<p class="meta">${esc(o.hint)}</p>` : ""}${o.source_url ? `<div class="source">${link("Search the source directly", o.source_url)}</div>` : ""}</div>`;
 
-const mcpUrl = location.origin + "/mcp";
-$("mcp-url").textContent = mcpUrl;
+
+const recordedPreview = location.protocol === "file:" ||
+  new URLSearchParams(location.search).get("recorded") === "1";
+if (recordedPreview) {
+  const notice = document.createElement("div");
+  notice.setAttribute("role", "note");
+  notice.style.cssText = "padding:8px 14px;text-align:center;font:600 13px/1.4 system-ui;background:#fff2cd;color:#3e2b08";
+  notice.textContent = "Recorded review mode · saved sample results · RDKit sandbox unavailable";
+  document.body.prepend(notice);
+  if (location.protocol !== "file:") document.querySelector(".brand").href = "/?recorded=1";
+  const walkthrough = document.getElementById("run-brief");
+  if (walkthrough) walkthrough.textContent = "Run recorded aspirin walkthrough";
+  for (const control of document.querySelectorAll("#f-analysis button")) control.disabled = true;
+}
+const recordedSamples = {"/api/compound?q=aspirin":{"lookup":{"found":true,"query":"aspirin","matched_as":"name","cid":2244,"name":"Aspirin","iupac_name":"2-acetyloxybenzoic acid","molecular_formula":"C9H8O4","molecular_weight_g_per_mol":180.16,"smiles":"CC(=O)OC1=CC=CC=C1C(=O)O","inchikey":"BSYNRYMUTXBXSQ-UHFFFAOYSA-N","cas_numbers":["50-78-2","98201-60-6","11126-35-5"],"synonyms":["aspirin","ACETYLSALICYLIC ACID","50-78-2","2-Acetoxybenzoic acid","2-(Acetyloxy)benzoic acid","Acylpyrin","Acetophen","O-Acetylsalicylic acid","Acenterine","o-Acetoxybenzoic acid"],"other_matching_cids":[],"source":"PubChem","source_url":"https://pubchem.ncbi.nlm.nih.gov/compound/2244"},"properties":{"found":true,"query":"2244","cid":2244,"name":"Aspirin","molecular_formula":"C9H8O4","molecular_weight_g_per_mol":180.16,"exact_mass":180.04225873,"xlogp":1.2,"tpsa_angstrom2":63.6,"h_bond_donors":1,"h_bond_acceptors":4,"rotatable_bonds":3,"heavy_atoms":13,"formal_charge":0,"lipinski_rule_of_5":{"violations":0,"verdict":"Passes (at most one violation)","checks":[{"rule":"Molecular weight at most 500 g/mol","value":180.16,"passes":true},{"rule":"XLogP at most 5","value":1.2,"passes":true},{"rule":"At most 5 hydrogen bond donors","value":1,"passes":true},{"rule":"At most 10 hydrogen bond acceptors","value":4,"passes":true}]},"note":"Values are computed by PubChem, not measured.","source":"PubChem","source_url":"https://pubchem.ncbi.nlm.nih.gov/compound/2244"},"safety":{"found":true,"query":"2244","cid":2244,"name":"Aspirin","summary":"Aspirin: signal word Warning, main hazards H302: Harmful if swallowed (basis: ECHA company notifications, hazards reported by at least half of companies). Stricter classification (Danger) from: NITE-CMC; see all_hazards for every code and who reports it.","signal_word":"Warning","pictograms":["Irritant"],"main_hazards":["H302: Harmful if swallowed"],"main_hazards_basis":"ECHA company notifications, hazards reported by at least half of companies","strictest_signal_word":"Danger","stricter_sources":["NITE-CMC"],"all_hazards":[{"code":"H302","statement":"Harmful if swallowed","hazard_class":"Warning Acute toxicity, oral","echa_percent":95.6,"reported_by":["European Chemicals Agency (ECHA)","NITE-CMC"]},{"code":"H315","statement":"Causes skin irritation","hazard_class":"Warning Skin corrosion/irritation","echa_percent":20.6,"reported_by":["European Chemicals Agency (ECHA)"]},{"code":"H316","statement":"Causes mild skin irritation","hazard_class":"Warning Skin corrosion/irritation","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H319","statement":"Causes serious eye irritation","hazard_class":"Warning Serious eye damage/eye irritation","echa_percent":22.2,"reported_by":["European Chemicals Agency (ECHA)","NITE-CMC"]},{"code":"H334","statement":"May cause allergy or asthma symptoms or breathing difficulties if inhaled","hazard_class":"Danger Sensitization, respiratory","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H335","statement":"May cause respiratory irritation","hazard_class":"Warning Specific target organ toxicity, single exposure; Respiratory tract irritation","echa_percent":20.0,"reported_by":["European Chemicals Agency (ECHA)"]},{"code":"H360","statement":"May damage fertility or the unborn child","hazard_class":"Danger Reproductive toxicity","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H370","statement":"Causes damage to organs","hazard_class":"Danger Specific target organ toxicity, single exposure","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H371","statement":"May cause damage to organs","hazard_class":"Warning Specific target organ toxicity, single exposure","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H372","statement":"Causes damage to organs through prolonged or repeated exposure","hazard_class":"Danger Specific target organ toxicity, repeated exposure","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H373","statement":"May causes damage to organs through prolonged or repeated exposure","hazard_class":"Warning Specific target organ toxicity, repeated exposure","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H412","statement":"Harmful to aquatic life with long lasting effects","hazard_class":"Hazardous to the aquatic environment, long-term hazard","echa_percent":null,"reported_by":["NITE-CMC"]}],"sources":[{"source":"European Chemicals Agency (ECHA)","signal_word":"Warning","pictograms":["Irritant"],"hazard_codes":["H302","H315","H319","H335"]},{"source":"NITE-CMC","signal_word":"Danger","pictograms":["Health Hazard","Irritant"],"hazard_codes":["H302","H316","H319","H334","H360","H370","H371","H372","H373","H412"]}],"reporting_sources":["European Chemicals Agency (ECHA)","NITE-CMC"],"has_ghs_data":true,"disclaimer":"Aggregated from public GHS notifications in PubChem. Always check the supplier's Safety Data Sheet before handling.","source":"PubChem (GHS Classification section)","source_url":"https://pubchem.ncbi.nlm.nih.gov/compound/2244#section=GHS-Classification"}},"/api/compound?q=caffeine":{"lookup":{"found":true,"query":"caffeine","matched_as":"name","cid":2519,"name":"Caffeine","iupac_name":"1,3,7-trimethylpurine-2,6-dione","molecular_formula":"C8H10N4O2","molecular_weight_g_per_mol":194.19,"smiles":"CN1C=NC2=C1C(=O)N(C(=O)N2C)C","inchikey":"RYYVLZVUVIJVGH-UHFFFAOYSA-N","cas_numbers":["58-08-2","114303-55-8"],"synonyms":["caffeine","58-08-2","Guaranine","1,3,7-Trimethylxanthine","Methyltheobromine","Theine","Thein","Cafeina","Caffein","Cafipel"],"other_matching_cids":[],"source":"PubChem","source_url":"https://pubchem.ncbi.nlm.nih.gov/compound/2519"},"properties":{"found":true,"query":"2519","cid":2519,"name":"Caffeine","molecular_formula":"C8H10N4O2","molecular_weight_g_per_mol":194.19,"exact_mass":194.08037557,"xlogp":-0.1,"tpsa_angstrom2":58.4,"h_bond_donors":0,"h_bond_acceptors":3,"rotatable_bonds":0,"heavy_atoms":14,"formal_charge":0,"lipinski_rule_of_5":{"violations":0,"verdict":"Passes (at most one violation)","checks":[{"rule":"Molecular weight at most 500 g/mol","value":194.19,"passes":true},{"rule":"XLogP at most 5","value":-0.1,"passes":true},{"rule":"At most 5 hydrogen bond donors","value":0,"passes":true},{"rule":"At most 10 hydrogen bond acceptors","value":3,"passes":true}]},"note":"Values are computed by PubChem, not measured.","source":"PubChem","source_url":"https://pubchem.ncbi.nlm.nih.gov/compound/2519"},"safety":{"found":true,"query":"2519","cid":2519,"name":"Caffeine","summary":"Caffeine: signal word Warning, main hazards H302: Harmful if swallowed (basis: ECHA company notifications, hazards reported by at least half of companies). Stricter classification (Danger) from: NITE-CMC; see all_hazards for every code and who reports it.","signal_word":"Warning","pictograms":["Irritant"],"main_hazards":["H302: Harmful if swallowed"],"main_hazards_basis":"ECHA company notifications, hazards reported by at least half of companies","strictest_signal_word":"Danger","stricter_sources":["NITE-CMC"],"all_hazards":[{"code":"H301","statement":"Toxic if swallowed","hazard_class":"Danger Acute toxicity, oral","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H302","statement":"Harmful if swallowed","hazard_class":"Warning Acute toxicity, oral","echa_percent":98.9,"reported_by":["Regulation (EC) No 1272/2008 of the European Parliament and of the Council","European Chemicals Agency (ECHA)","Hazardous Chemical Information System (HCIS), Safe Work Australia"]},{"code":"H332","statement":"Harmful if inhaled","hazard_class":"Warning Acute toxicity, inhalation","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H360","statement":"May damage fertility or the unborn child","hazard_class":"Danger Reproductive toxicity","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H402","statement":"Harmful to aquatic life","hazard_class":"Hazardous to the aquatic environment, acute hazard","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H412","statement":"Harmful to aquatic life with long lasting effects","hazard_class":"Hazardous to the aquatic environment, long-term hazard","echa_percent":null,"reported_by":["NITE-CMC"]}],"sources":[{"source":"Regulation (EC) No 1272/2008 of the European Parliament and of the Council","signal_word":"Warning","pictograms":["Irritant"],"hazard_codes":["H302"]},{"source":"European Chemicals Agency (ECHA)","signal_word":"Warning","pictograms":["Irritant"],"hazard_codes":["H302"]},{"source":"NITE-CMC","signal_word":"Danger","pictograms":["Acute Toxic","Irritant","Health Hazard"],"hazard_codes":["H301","H332","H360","H402","H412"]},{"source":"Hazardous Chemical Information System (HCIS), Safe Work Australia","signal_word":"Warning","pictograms":["Irritant"],"hazard_codes":["H302"]}],"reporting_sources":["Regulation (EC) No 1272/2008 of the European Parliament and of the Council","European Chemicals Agency (ECHA)","NITE-CMC","Hazardous Chemical Information System (HCIS), Safe Work Australia"],"has_ghs_data":true,"disclaimer":"Aggregated from public GHS notifications in PubChem. Always check the supplier's Safety Data Sheet before handling.","source":"PubChem (GHS Classification section)","source_url":"https://pubchem.ncbi.nlm.nih.gov/compound/2519#section=GHS-Classification"}},"/api/compound?q=ibuprofen":{"lookup":{"found":true,"query":"ibuprofen","matched_as":"name","cid":3672,"name":"Ibuprofen, (+-)-","iupac_name":"2-[4-(2-methylpropyl)phenyl]propanoic acid","molecular_formula":"C13H18O2","molecular_weight_g_per_mol":206.28,"smiles":"CC(C)CC1=CC=C(C=C1)C(C)C(=O)O","inchikey":"HEFNNWSXXWATRW-UHFFFAOYSA-N","cas_numbers":["58560-75-1","15687-27-1"],"synonyms":["58560-75-1","IBUPROFEN, (+-)-","RefChem:6648","ibuprofen","15687-27-1","2-(4-Isobutylphenyl)propanoic acid","Advil","Brufen","Motrin","Liptan"],"other_matching_cids":[],"source":"PubChem","source_url":"https://pubchem.ncbi.nlm.nih.gov/compound/3672"},"properties":{"found":true,"query":"3672","cid":3672,"name":"Ibuprofen, (+-)-","molecular_formula":"C13H18O2","molecular_weight_g_per_mol":206.28,"exact_mass":206.130679813,"xlogp":3.5,"tpsa_angstrom2":37.3,"h_bond_donors":1,"h_bond_acceptors":2,"rotatable_bonds":4,"heavy_atoms":15,"formal_charge":0,"lipinski_rule_of_5":{"violations":0,"verdict":"Passes (at most one violation)","checks":[{"rule":"Molecular weight at most 500 g/mol","value":206.28,"passes":true},{"rule":"XLogP at most 5","value":3.5,"passes":true},{"rule":"At most 5 hydrogen bond donors","value":1,"passes":true},{"rule":"At most 10 hydrogen bond acceptors","value":2,"passes":true}]},"note":"Values are computed by PubChem, not measured.","source":"PubChem","source_url":"https://pubchem.ncbi.nlm.nih.gov/compound/3672"},"safety":{"found":true,"query":"3672","cid":3672,"name":"Ibuprofen, (+-)-","summary":"Ibuprofen, (+-)-: signal word Warning, main hazards H302: Harmful if swallowed; H319: Causes serious eye irritation; H335: May cause respiratory irritation (basis: ECHA company notifications, hazards reported by at least half of companies). Stricter classification (Danger) from: NITE-CMC; see all_hazards for every code and who reports it.","signal_word":"Warning","pictograms":["Irritant","Health Hazard"],"main_hazards":["H302: Harmful if swallowed","H319: Causes serious eye irritation","H335: May cause respiratory irritation"],"main_hazards_basis":"ECHA company notifications, hazards reported by at least half of companies","strictest_signal_word":"Danger","stricter_sources":["NITE-CMC"],"all_hazards":[{"code":"H302","statement":"Harmful if swallowed","hazard_class":"Warning Acute toxicity, oral","echa_percent":100.0,"reported_by":["European Chemicals Agency (ECHA)","NITE-CMC"]},{"code":"H319","statement":"Causes serious eye irritation","hazard_class":"Warning Serious eye damage/eye irritation","echa_percent":72.0,"reported_by":["European Chemicals Agency (ECHA)"]},{"code":"H335","statement":"May cause respiratory irritation","hazard_class":"Warning Specific target organ toxicity, single exposure; Respiratory tract irritation","echa_percent":70.8,"reported_by":["European Chemicals Agency (ECHA)"]},{"code":"H360","statement":"May damage fertility or the unborn child","hazard_class":"Danger Reproductive toxicity","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H361","statement":"Suspected of damaging fertility or the unborn child","hazard_class":"Warning Reproductive toxicity","echa_percent":17.8,"reported_by":["European Chemicals Agency (ECHA)"]},{"code":"H362","statement":"May cause harm to breast-fed children","hazard_class":"Reproductive toxicity, effects on or via lactation","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H371","statement":"May cause damage to organs","hazard_class":"Warning Specific target organ toxicity, single exposure","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H373","statement":"May causes damage to organs through prolonged or repeated exposure","hazard_class":"Warning Specific target organ toxicity, repeated exposure","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H401","statement":"Toxic to aquatic life","hazard_class":"Hazardous to the aquatic environment, acute hazard","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H411","statement":"Toxic to aquatic life with long lasting effects","hazard_class":"Hazardous to the aquatic environment, long-term hazard","echa_percent":null,"reported_by":["NITE-CMC"]}],"sources":[{"source":"European Chemicals Agency (ECHA)","signal_word":"Warning","pictograms":["Irritant","Health Hazard"],"hazard_codes":["H302","H319","H335","H361"]},{"source":"NITE-CMC","signal_word":"Danger","pictograms":["Irritant","Health Hazard","Environmental Hazard"],"hazard_codes":["H302","H360","H362","H371","H373","H401","H411"]}],"reporting_sources":["European Chemicals Agency (ECHA)","NITE-CMC"],"has_ghs_data":true,"disclaimer":"Aggregated from public GHS notifications in PubChem. Always check the supplier's Safety Data Sheet before handling.","source":"PubChem (GHS Classification section)","source_url":"https://pubchem.ncbi.nlm.nih.gov/compound/3672#section=GHS-Classification"}},"/api/compound?q=50-78-2":{"lookup":{"found":true,"query":"50-78-2","matched_as":"cas","cid":2244,"name":"Aspirin","iupac_name":"2-acetyloxybenzoic acid","molecular_formula":"C9H8O4","molecular_weight_g_per_mol":180.16,"smiles":"CC(=O)OC1=CC=CC=C1C(=O)O","inchikey":"BSYNRYMUTXBXSQ-UHFFFAOYSA-N","cas_numbers":["50-78-2","98201-60-6","11126-35-5"],"synonyms":["aspirin","ACETYLSALICYLIC ACID","50-78-2","2-Acetoxybenzoic acid","2-(Acetyloxy)benzoic acid","Acylpyrin","Acetophen","O-Acetylsalicylic acid","Acenterine","o-Acetoxybenzoic acid"],"other_matching_cids":[],"source":"PubChem","source_url":"https://pubchem.ncbi.nlm.nih.gov/compound/2244"},"properties":{"found":true,"query":"2244","cid":2244,"name":"Aspirin","molecular_formula":"C9H8O4","molecular_weight_g_per_mol":180.16,"exact_mass":180.04225873,"xlogp":1.2,"tpsa_angstrom2":63.6,"h_bond_donors":1,"h_bond_acceptors":4,"rotatable_bonds":3,"heavy_atoms":13,"formal_charge":0,"lipinski_rule_of_5":{"violations":0,"verdict":"Passes (at most one violation)","checks":[{"rule":"Molecular weight at most 500 g/mol","value":180.16,"passes":true},{"rule":"XLogP at most 5","value":1.2,"passes":true},{"rule":"At most 5 hydrogen bond donors","value":1,"passes":true},{"rule":"At most 10 hydrogen bond acceptors","value":4,"passes":true}]},"note":"Values are computed by PubChem, not measured.","source":"PubChem","source_url":"https://pubchem.ncbi.nlm.nih.gov/compound/2244"},"safety":{"found":true,"query":"2244","cid":2244,"name":"Aspirin","summary":"Aspirin: signal word Warning, main hazards H302: Harmful if swallowed (basis: ECHA company notifications, hazards reported by at least half of companies). Stricter classification (Danger) from: NITE-CMC; see all_hazards for every code and who reports it.","signal_word":"Warning","pictograms":["Irritant"],"main_hazards":["H302: Harmful if swallowed"],"main_hazards_basis":"ECHA company notifications, hazards reported by at least half of companies","strictest_signal_word":"Danger","stricter_sources":["NITE-CMC"],"all_hazards":[{"code":"H302","statement":"Harmful if swallowed","hazard_class":"Warning Acute toxicity, oral","echa_percent":95.6,"reported_by":["European Chemicals Agency (ECHA)","NITE-CMC"]},{"code":"H315","statement":"Causes skin irritation","hazard_class":"Warning Skin corrosion/irritation","echa_percent":20.6,"reported_by":["European Chemicals Agency (ECHA)"]},{"code":"H316","statement":"Causes mild skin irritation","hazard_class":"Warning Skin corrosion/irritation","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H319","statement":"Causes serious eye irritation","hazard_class":"Warning Serious eye damage/eye irritation","echa_percent":22.2,"reported_by":["European Chemicals Agency (ECHA)","NITE-CMC"]},{"code":"H334","statement":"May cause allergy or asthma symptoms or breathing difficulties if inhaled","hazard_class":"Danger Sensitization, respiratory","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H335","statement":"May cause respiratory irritation","hazard_class":"Warning Specific target organ toxicity, single exposure; Respiratory tract irritation","echa_percent":20.0,"reported_by":["European Chemicals Agency (ECHA)"]},{"code":"H360","statement":"May damage fertility or the unborn child","hazard_class":"Danger Reproductive toxicity","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H370","statement":"Causes damage to organs","hazard_class":"Danger Specific target organ toxicity, single exposure","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H371","statement":"May cause damage to organs","hazard_class":"Warning Specific target organ toxicity, single exposure","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H372","statement":"Causes damage to organs through prolonged or repeated exposure","hazard_class":"Danger Specific target organ toxicity, repeated exposure","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H373","statement":"May causes damage to organs through prolonged or repeated exposure","hazard_class":"Warning Specific target organ toxicity, repeated exposure","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H412","statement":"Harmful to aquatic life with long lasting effects","hazard_class":"Hazardous to the aquatic environment, long-term hazard","echa_percent":null,"reported_by":["NITE-CMC"]}],"sources":[{"source":"European Chemicals Agency (ECHA)","signal_word":"Warning","pictograms":["Irritant"],"hazard_codes":["H302","H315","H319","H335"]},{"source":"NITE-CMC","signal_word":"Danger","pictograms":["Health Hazard","Irritant"],"hazard_codes":["H302","H316","H319","H334","H360","H370","H371","H372","H373","H412"]}],"reporting_sources":["European Chemicals Agency (ECHA)","NITE-CMC"],"has_ghs_data":true,"disclaimer":"Aggregated from public GHS notifications in PubChem. Always check the supplier's Safety Data Sheet before handling.","source":"PubChem (GHS Classification section)","source_url":"https://pubchem.ncbi.nlm.nih.gov/compound/2244#section=GHS-Classification"}},"/api/compound?q=acetone":{"lookup":{"found":true,"query":"acetone","matched_as":"name","cid":180,"name":"Acetone","iupac_name":"propan-2-one","molecular_formula":"C3H6O","molecular_weight_g_per_mol":58.08,"smiles":"CC(=O)C","inchikey":"CSCPPACGZOOCGX-UHFFFAOYSA-N","cas_numbers":["67-64-1"],"synonyms":["acetone","2-propanone","propanone","67-64-1","propan-2-one","Dimethyl ketone","Pyroacetic ether","Methyl ketone","Dimethylformaldehyde","beta-Ketopropane"],"other_matching_cids":[],"source":"PubChem","source_url":"https://pubchem.ncbi.nlm.nih.gov/compound/180"},"properties":{"found":true,"query":"180","cid":180,"name":"Acetone","molecular_formula":"C3H6O","molecular_weight_g_per_mol":58.08,"exact_mass":58.041864811,"xlogp":-0.1,"tpsa_angstrom2":17.1,"h_bond_donors":0,"h_bond_acceptors":1,"rotatable_bonds":0,"heavy_atoms":4,"formal_charge":0,"lipinski_rule_of_5":{"violations":0,"verdict":"Passes (at most one violation)","checks":[{"rule":"Molecular weight at most 500 g/mol","value":58.08,"passes":true},{"rule":"XLogP at most 5","value":-0.1,"passes":true},{"rule":"At most 5 hydrogen bond donors","value":0,"passes":true},{"rule":"At most 10 hydrogen bond acceptors","value":1,"passes":true}]},"note":"Values are computed by PubChem, not measured.","source":"PubChem","source_url":"https://pubchem.ncbi.nlm.nih.gov/compound/180"},"safety":{"found":true,"query":"180","cid":180,"name":"Acetone","summary":"Acetone: signal word Danger, main hazards H336: May cause drowsiness or dizziness (basis: ECHA company notifications, hazards reported by at least half of companies).","signal_word":"Danger","pictograms":["Flammable","Irritant"],"main_hazards":["H336: May cause drowsiness or dizziness"],"main_hazards_basis":"ECHA company notifications, hazards reported by at least half of companies","strictest_signal_word":"Danger","stricter_sources":[],"all_hazards":[{"code":"H225","statement":"Highly Flammable liquid and vapor","hazard_class":"Danger Flammable liquids","echa_percent":null,"reported_by":["Regulation (EC) No 1272/2008 of the European Parliament and of the Council","European Chemicals Agency (ECHA)","NITE-CMC","Hazardous Chemical Information System (HCIS), Safe Work Australia","Hazardous Substances Data Bank (HSDB)"]},{"code":"H305","statement":"May be harmful if swallowed and enters airways","hazard_class":"Warning Aspiration hazard","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H319","statement":"Causes serious eye irritation","hazard_class":"Warning Serious eye damage/eye irritation","echa_percent":null,"reported_by":["Regulation (EC) No 1272/2008 of the European Parliament and of the Council","European Chemicals Agency (ECHA)","Hazardous Chemical Information System (HCIS), Safe Work Australia","Hazardous Substances Data Bank (HSDB)"]},{"code":"H320","statement":"Causes eye irritation","hazard_class":"Warning Serious eye damage/eye irritation","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H335","statement":"May cause respiratory irritation","hazard_class":"Warning Specific target organ toxicity, single exposure; Respiratory tract irritation","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H336","statement":"May cause drowsiness or dizziness","hazard_class":"Warning Specific target organ toxicity, single exposure; Narcotic effects","echa_percent":98.7,"reported_by":["Regulation (EC) No 1272/2008 of the European Parliament and of the Council","European Chemicals Agency (ECHA)","NITE-CMC","Hazardous Chemical Information System (HCIS), Safe Work Australia","Hazardous Substances Data Bank (HSDB)"]},{"code":"H361","statement":"Suspected of damaging fertility or the unborn child","hazard_class":"Warning Reproductive toxicity","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H372","statement":"Causes damage to organs through prolonged or repeated exposure","hazard_class":"Danger Specific target organ toxicity, repeated exposure","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H373","statement":"May causes damage to organs through prolonged or repeated exposure","hazard_class":"Warning Specific target organ toxicity, repeated exposure","echa_percent":null,"reported_by":["NITE-CMC"]}],"sources":[{"source":"Regulation (EC) No 1272/2008 of the European Parliament and of the Council","signal_word":"Danger","pictograms":["Flammable","Irritant"],"hazard_codes":["H225","H319","H336"]},{"source":"European Chemicals Agency (ECHA)","signal_word":"Danger","pictograms":["Flammable","Irritant"],"hazard_codes":["H225","H319","H336"]},{"source":"NITE-CMC","signal_word":"Danger","pictograms":["Flammable","Irritant","Health Hazard"],"hazard_codes":["H225","H305","H320","H335","H336","H361","H372","H373"]},{"source":"Hazardous Chemical Information System (HCIS), Safe Work Australia","signal_word":"Danger","pictograms":["Flammable","Irritant"],"hazard_codes":["H225","H319","H336"]},{"source":"Hazardous Substances Data Bank (HSDB)","signal_word":"Danger","pictograms":["Flammable","Irritant"],"hazard_codes":["H225","H319","H336"]}],"reporting_sources":["Regulation (EC) No 1272/2008 of the European Parliament and of the Council","European Chemicals Agency (ECHA)","NITE-CMC","Hazardous Chemical Information System (HCIS), Safe Work Australia","Hazardous Substances Data Bank (HSDB)"],"has_ghs_data":true,"disclaimer":"Aggregated from public GHS notifications in PubChem. Always check the supplier's Safety Data Sheet before handling.","source":"PubChem (GHS Classification section)","source_url":"https://pubchem.ncbi.nlm.nih.gov/compound/180#section=GHS-Classification"}},"/api/compound?q=CN1C%3DNC2%3DC1C%28%3DO%29N%28C%28%3DO%29N2C%29C":{"lookup":{"found":true,"query":"CN1C=NC2=C1C(=O)N(C(=O)N2C)C","matched_as":"smiles","cid":2519,"name":"Caffeine","iupac_name":"1,3,7-trimethylpurine-2,6-dione","molecular_formula":"C8H10N4O2","molecular_weight_g_per_mol":194.19,"smiles":"CN1C=NC2=C1C(=O)N(C(=O)N2C)C","inchikey":"RYYVLZVUVIJVGH-UHFFFAOYSA-N","cas_numbers":["58-08-2","114303-55-8"],"synonyms":["caffeine","58-08-2","Guaranine","1,3,7-Trimethylxanthine","Methyltheobromine","Theine","Thein","Cafeina","Caffein","Cafipel"],"other_matching_cids":[],"source":"PubChem","source_url":"https://pubchem.ncbi.nlm.nih.gov/compound/2519"},"properties":{"found":true,"query":"2519","cid":2519,"name":"Caffeine","molecular_formula":"C8H10N4O2","molecular_weight_g_per_mol":194.19,"exact_mass":194.08037557,"xlogp":-0.1,"tpsa_angstrom2":58.4,"h_bond_donors":0,"h_bond_acceptors":3,"rotatable_bonds":0,"heavy_atoms":14,"formal_charge":0,"lipinski_rule_of_5":{"violations":0,"verdict":"Passes (at most one violation)","checks":[{"rule":"Molecular weight at most 500 g/mol","value":194.19,"passes":true},{"rule":"XLogP at most 5","value":-0.1,"passes":true},{"rule":"At most 5 hydrogen bond donors","value":0,"passes":true},{"rule":"At most 10 hydrogen bond acceptors","value":3,"passes":true}]},"note":"Values are computed by PubChem, not measured.","source":"PubChem","source_url":"https://pubchem.ncbi.nlm.nih.gov/compound/2519"},"safety":{"found":true,"query":"2519","cid":2519,"name":"Caffeine","summary":"Caffeine: signal word Warning, main hazards H302: Harmful if swallowed (basis: ECHA company notifications, hazards reported by at least half of companies). Stricter classification (Danger) from: NITE-CMC; see all_hazards for every code and who reports it.","signal_word":"Warning","pictograms":["Irritant"],"main_hazards":["H302: Harmful if swallowed"],"main_hazards_basis":"ECHA company notifications, hazards reported by at least half of companies","strictest_signal_word":"Danger","stricter_sources":["NITE-CMC"],"all_hazards":[{"code":"H301","statement":"Toxic if swallowed","hazard_class":"Danger Acute toxicity, oral","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H302","statement":"Harmful if swallowed","hazard_class":"Warning Acute toxicity, oral","echa_percent":98.9,"reported_by":["Regulation (EC) No 1272/2008 of the European Parliament and of the Council","European Chemicals Agency (ECHA)","Hazardous Chemical Information System (HCIS), Safe Work Australia"]},{"code":"H332","statement":"Harmful if inhaled","hazard_class":"Warning Acute toxicity, inhalation","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H360","statement":"May damage fertility or the unborn child","hazard_class":"Danger Reproductive toxicity","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H402","statement":"Harmful to aquatic life","hazard_class":"Hazardous to the aquatic environment, acute hazard","echa_percent":null,"reported_by":["NITE-CMC"]},{"code":"H412","statement":"Harmful to aquatic life with long lasting effects","hazard_class":"Hazardous to the aquatic environment, long-term hazard","echa_percent":null,"reported_by":["NITE-CMC"]}],"sources":[{"source":"Regulation (EC) No 1272/2008 of the European Parliament and of the Council","signal_word":"Warning","pictograms":["Irritant"],"hazard_codes":["H302"]},{"source":"European Chemicals Agency (ECHA)","signal_word":"Warning","pictograms":["Irritant"],"hazard_codes":["H302"]},{"source":"NITE-CMC","signal_word":"Danger","pictograms":["Acute Toxic","Irritant","Health Hazard"],"hazard_codes":["H301","H332","H360","H402","H412"]},{"source":"Hazardous Chemical Information System (HCIS), Safe Work Australia","signal_word":"Warning","pictograms":["Irritant"],"hazard_codes":["H302"]}],"reporting_sources":["Regulation (EC) No 1272/2008 of the European Parliament and of the Council","European Chemicals Agency (ECHA)","NITE-CMC","Hazardous Chemical Information System (HCIS), Safe Work Australia"],"has_ghs_data":true,"disclaimer":"Aggregated from public GHS notifications in PubChem. Always check the supplier's Safety Data Sheet before handling.","source":"PubChem (GHS Classification section)","source_url":"https://pubchem.ncbi.nlm.nih.gov/compound/2519#section=GHS-Classification"}},"/api/biology?q=TP53&organism=human":{"protein":{"found":true,"query":"TP53","matched_as":"gene_symbol","accession":"P04637","entry_name":"P53_HUMAN","protein_name":"Cellular tumor antigen p53","alternative_names":["Antigen NY-CO-13","Phosphoprotein p53","Tumor suppressor p53"],"gene":"TP53","gene_synonyms":["P53"],"organism":"Homo sapiens","taxon_id":9606,"length_aa":393,"function":"Multifunctional transcription factor that induces cell cycle arrest, DNA repair or apoptosis upon binding to its target DNA sequence. Acts as a tumor suppressor in many tumor types; induces growth arrest or apoptosis depending on the physiological circumstances and cell type. Negatively regulates cell division by controlling expression of a set of genes required for this process. One of the activated genes is an inhibitor of cyclin-dependent kinases. Apoptosis induction seems to be mediated either by stimulation of BAX and FAS antigen expression, or by repression of Bcl-2 expression. Its pro-apoptotic activity is activated via its interaction with PPP1R13B/ASPP1 or TP53BP2/ASPP2. However, this activity is inhibited when the interaction with PPP1R13B/ASPP1 or TP53BP2/ASPP2 is displaced by PPP1R13L/iASPP. In cooperation with mitochondrial PPIF is involved in activating oxidative stress-induced necrosis; the function is largely independent of transcription. Induces the transcription of long intergenic non-coding RNA p21 (lincRNA-p21) and lincRNA-Mkln1. LincRNA-p21 participates in TP53-dependent transcriptional repression leading to apoptosis and seems to have an effect on cell-cycle...","function_pubmed_ids":["11025664","12524540","12810724","15186775","15340061","17189187","17317671","17349958","19556538","20673990"],"function_citation_count":18,"subcellular_locations":["Cytoplasm","Nucleus","Nucleus, PML body","Endoplasmic reticulum","Mitochondrion matrix","Cytoplasm, cytoskeleton, microtubule organizing center, centrosome"],"diseases":[{"name":"Esophageal cancer","acronym":"ESCR","description":"A malignancy of the esophagus. The most common types are esophageal squamous cell carcinoma and adenocarcinoma. Cancer of the esophagus remains a devastating disease because it is usually not detected until it has progressed to an advanced incurable stage.","omim":"133239"},{"name":"Li-Fraumeni syndrome","acronym":"LFS","description":"An autosomal dominant familial cancer syndrome that in its classic form is defined by the existence of a proband affected by a sarcoma before 45 years with a first degree relative affected by any tumor before 45 years and another first degree relative with any tumor before 45 years or a sarcoma at any age. Other clinical definitions for LFS have been proposed and called Li-Fraumeni like syndrome (LFL). In these families affected relatives develop a diverse set of malignancies at unusually early ages. Four types of cancers account for 80% of tumors occurring in TP53 germline mutation carriers: breast cancers, soft tissue and bone sarcomas, brain tumors (astrocytomas) and adrenocortical carcinomas. Less frequent tumors include choroid plexus carcinoma or papilloma before the age of 15, rhabdomyosarcoma before the age of 5, leukemia, Wilms tumor, malignant phyllodes tumor, colorectal and gastric cancers.","omim":"151623"},{"name":"Squamous cell carcinoma of the head and neck","acronym":"HNSCC","description":"A non-melanoma skin cancer affecting the head and neck. The hallmark of cutaneous SCC is malignant transformation of normal epidermal keratinocytes.","omim":"275355"},{"name":"Lung cancer","acronym":"LNCR","description":"A common malignancy affecting tissues of the lung. The most common form of lung cancer is non-small cell lung cancer (NSCLC) that can be divided into 3 major histologic subtypes: squamous cell carcinoma, adenocarcinoma, and large cell lung cancer. NSCLC is often diagnosed at an advanced stage and has a poor prognosis.","omim":"211980"},{"name":"Papilloma of choroid plexus","acronym":"CPP","description":"A benign tumor of neuroectodermal origin that generally occurs in childhood, but has also been reported in adults. Although generally found within the ventricular system, choroid plexus papillomas can arise ectopically in the brain parenchyma or disseminate throughout the neuraxis. Patients present with signs and symptoms of increased intracranial pressure including headache, hydrocephalus, papilledema, nausea, vomiting, cranial nerve deficits, gait impairment, and seizures.","omim":"260500"},{"name":"Adrenocortical carcinoma","acronym":"ADCC","description":"A malignant neoplasm of the adrenal cortex and a rare childhood tumor. It occurs with increased frequency in patients with Beckwith-Wiedemann syndrome and Li-Fraumeni syndrome.","omim":"202300"},{"name":"Basal cell carcinoma 7","acronym":"BCC7","description":"A common malignant skin neoplasm that typically appears on hair-bearing skin, most commonly on sun-exposed areas. It is slow growing and rarely metastasizes, but has potentialities for local invasion and destruction. It usually develops as a flat, firm, pale area that is small, raised, pink or red, translucent, shiny, and waxy, and the area may bleed following minor injury. Tumor size can vary from a few millimeters to several centimeters in diameter.","omim":"614740"},{"name":"Bone marrow failure syndrome 5","acronym":"BMFS5","description":"A form of bone marrow failure syndrome, a heterogeneous group of life-threatening disorders characterized by hematopoietic defects in association with a range of variable extra-hematopoietic manifestations. BMFS5 is an autosomal dominant form characterized by infantile onset of severe red cell anemia requiring transfusion. Additional features include hypogammaglobulinemia, poor growth with microcephaly, developmental delay, and seizures.","omim":"618165"}],"pdb_structure_count":318,"example_pdb_ids":["1A1U","1AIE","1C26","1DT7","1GZH"],"source_url":"https://www.uniprot.org/uniprotkb/P04637/entry","other_matches":[],"source":"UniProtKB/Swiss-Prot (reviewed entries)"},"gene":{"found":true,"query":"TP53","matched_as":"symbol","gene_id":7157,"symbol":"TP53","full_name":"tumor protein p53","aliases":["BCC7","BMFS5","LFS1","P53","TRP53"],"organism":"Homo sapiens","taxon_id":9606,"chromosome":"17","map_location":"17p13.1","exon_count":13,"summary":"This gene encodes a tumor suppressor protein containing transcriptional activation, DNA binding, and oligomerization domains. The encoded protein responds to diverse cellular stresses to regulate expression of target genes, thereby inducing cell cycle arrest, apoptosis, senescence, DNA repair, or changes in metabolism. Mutations in this gene are associated with a variety of human cancers, including hereditary cancers such as Li-Fraumeni syndrome. Alternative splicing of this gene and the use of alternate promoters result in multiple transcript variants and isoforms. Additional isoforms have also been shown to result from the use of alternate translation initiation codons from identical transcript variants (PMIDs: 12032546, 20937277). [provided by RefSeq, Dec 2016]","omim_ids":["191170"],"source_url":"https://www.ncbi.nlm.nih.gov/gene/7157","pubmed_article_count":20413,"pubmed_url":"https://pubmed.ncbi.nlm.nih.gov/?linkname=gene_pubmed&from_uid=7157","other_matches":[],"source":"NCBI Gene"}},"/api/biology?q=BRCA1&organism=human":{"protein":{"found":true,"query":"BRCA1","matched_as":"gene_symbol","accession":"P38398","entry_name":"BRCA1_HUMAN","protein_name":"Breast cancer type 1 susceptibility protein","alternative_names":["RING finger protein 53","RING-type E3 ubiquitin transferase BRCA1"],"gene":"BRCA1","gene_synonyms":["RNF53"],"organism":"Homo sapiens","taxon_id":9606,"length_aa":1863,"function":"E3 ubiquitin-protein ligase that specifically mediates the formation of 'Lys-6'-linked polyubiquitin chains and plays a central role in DNA repair by facilitating cellular responses to DNA damage. It is unclear whether it also mediates the formation of other types of polyubiquitin chains. The BRCA1-BARD1 heterodimer coordinates a diverse range of cellular pathways such as DNA damage repair, ubiquitination and transcriptional regulation to maintain genomic stability. Regulates centrosomal microtubule nucleation. Required for appropriate cell cycle arrests after ionizing irradiation in both the S-phase and the G2 phase of the cell cycle. Required for FANCD2 targeting to sites of DNA damage. Inhibits lipid synthesis by binding to inactive phosphorylated ACACA and preventing its dephosphorylation. Contributes to homologous recombination repair (HRR) via its direct interaction with PALB2, fine-tunes recombinational repair partly through its modulatory role in the PALB2-dependent loading of BRCA2-RAD51 repair machinery at DNA breaks. Component of the BRCA1-RBBP8 complex which regulates CHEK1 activation and controls cell cycle G2/M checkpoints on DNA damage via BRCA1-mediated...","function_pubmed_ids":["10500182","10724175","11836499","12183412","12887909","12890688","14976165","16326698","16818604","17525340"],"function_citation_count":15,"subcellular_locations":["Nucleus","Chromosome","Cytoplasm"],"diseases":[{"name":"Breast cancer","acronym":"BC","description":"A common malignancy originating from breast epithelial tissue. Breast neoplasms can be distinguished by their histologic pattern. Invasive ductal carcinoma is by far the most common type. Breast cancer is etiologically and genetically heterogeneous. Important genetic factors have been indicated by familial occurrence and bilateral involvement. Mutations at more than one locus can be involved in different families or even in the same case.","omim":"114480"},{"name":"Breast-ovarian cancer, familial, 1","acronym":"BROVCA1","description":"A condition associated with familial predisposition to cancer of the breast and ovaries. Characteristic features in affected families are an early age of onset of breast cancer (often before age 50), increased chance of bilateral cancers (cancer that develop in both breasts, or both ovaries, independently), frequent occurrence of breast cancer among men, increased incidence of tumors of other specific organs, such as the prostate.","omim":"604370"},{"name":"Ovarian cancer","acronym":"OC","description":"The term ovarian cancer defines malignancies originating from ovarian tissue. Although many histologic types of ovarian tumors have been described, epithelial ovarian carcinoma is the most common form. Ovarian cancers are often asymptomatic and the recognized signs and symptoms, even of late-stage disease, are vague. Consequently, most patients are diagnosed with advanced disease.","omim":"167000"},{"name":"Pancreatic cancer 4","acronym":"PNCA4","description":"A malignant neoplasm of the pancreas. Tumors can arise from both the exocrine and endocrine portions of the pancreas, but 95% of them develop from the exocrine portion, including the ductal epithelium, acinar cells, connective tissue, and lymphatic tissue.","omim":"614320"},{"name":"Fanconi anemia, complementation group S","acronym":"FANCS","description":"A form of Fanconi anemia, a disorder affecting all bone marrow elements and resulting in anemia, leukopenia and thrombopenia. It is associated with cardiac, renal and limb malformations, dermal pigmentary changes, and a predisposition to the development of malignancies. At the cellular level it is associated with hypersensitivity to DNA-damaging agents, chromosomal instability (increased chromosome breakage) and defective DNA repair.","omim":"617883"}],"pdb_structure_count":33,"example_pdb_ids":["1JM7","1JNX","1N5O","1OQA","1T15"],"source_url":"https://www.uniprot.org/uniprotkb/P38398/entry","other_matches":[],"source":"UniProtKB/Swiss-Prot (reviewed entries)"},"gene":{"found":true,"query":"BRCA1","matched_as":"symbol","gene_id":672,"symbol":"BRCA1","full_name":"BRCA1 DNA repair associated","aliases":["BRCAI","BRCC1","BROVCA1","FANCS","IRIS","PNCA4","PPP1R53","PSCP"],"organism":"Homo sapiens","taxon_id":9606,"chromosome":"17","map_location":"17q21.31","exon_count":31,"summary":"This gene encodes a 190 kD nuclear phosphoprotein that plays a role in maintaining genomic stability, and it also acts as a tumor suppressor. The BRCA1 gene contains 22 exons spanning about 110 kb of DNA. The encoded protein combines with other tumor suppressors, DNA damage sensors, and signal transducers to form a large multi-subunit protein complex known as the BRCA1-associated genome surveillance complex (BASC). This gene product associates with RNA polymerase II, and through the C-terminal domain, also interacts with histone deacetylase complexes. This protein thus plays a role in transcription, DNA repair of double-stranded breaks, and recombination. Mutations in this gene are responsible for approximately 40% of inherited breast cancers and more than 80% of inherited breast and ovarian cancers. Alternative splicing plays a role in modulating the subcellular localization and physiological function of this gene. Many alternatively spliced transcript variants, some of which are disease-associated mutations, have been described for this gene, but the full-length natures of only some of these variants has been described. A related pseudogene, which is also located on chromosome 17, has been identified. [provided by RefSeq, May 2020]","omim_ids":["113705"],"source_url":"https://www.ncbi.nlm.nih.gov/gene/672","pubmed_article_count":7224,"pubmed_url":"https://pubmed.ncbi.nlm.nih.gov/?linkname=gene_pubmed&from_uid=672","other_matches":[],"source":"NCBI Gene"}},"/api/biology?q=insulin&organism=human":{"protein":{"found":true,"query":"insulin","matched_as":"protein_name","accession":"P01308","entry_name":"INS_HUMAN","protein_name":"Insulin","alternative_names":[],"gene":"INS","gene_synonyms":[],"organism":"Homo sapiens","taxon_id":9606,"length_aa":110,"function":"Hormone secreted by pancreatic islet beta cells, that is the principal anabolic regulator of glucose, lipid, and protein metabolism and the central controller of blood glucose homeostasis. Acts by binding to and activating the insulin receptor INSR, a receptor tyrosine kinase, triggering INSR autophosphorylation and recruitment/phosphorylation of insulin receptor substrate proteins IRS1 and IRS2, which activate the downstream PI3K/AKT and RAS/MAPK signaling cascades. Through the PI3K/AKT pathway, stimulates glucose uptake into skeletal muscle and adipose tissue by promoting translocation of the glucose transporter GLUT4/SLC2A4 from intracellular storage vesicles to the plasma membrane. In liver and muscle, promotes glycogen synthesis through AKT-mediated inhibitory phosphorylation of glycogen synthase kinase-3 (GSK3), thereby activating glycogen synthase. In the liver, suppresses hepatic glucose production by inhibiting gluconeogenesis, in part through phosphorylation and exclusion of the FOXO1 transcription factor, which downregulates the gluconeogenic enzymes PEPCK and glucose-6-phosphatase. In adipose tissue, promotes lipogenesis and potently suppresses lipolysis, reducing the...","function_pubmed_ids":["12754525","15113941","32291281","7763247","7983060","9235985"],"function_citation_count":6,"subcellular_locations":["Secreted"],"diseases":[{"name":"Hyperproinsulinemia","acronym":"HPRI","description":"An autosomal dominant condition characterized by elevated levels of serum proinsulin-like material.","omim":"616214"},{"name":"Type 1 diabetes mellitus 2","acronym":"T1D2","description":"A multifactorial disorder of glucose homeostasis that is characterized by susceptibility to ketoacidosis in the absence of insulin therapy. Clinical features are polydipsia, polyphagia and polyuria which result from hyperglycemia-induced osmotic diuresis and secondary thirst. These derangements result in long-term complications that affect the eyes, kidneys, nerves, and blood vessels.","omim":"125852"},{"name":"Diabetes mellitus, permanent neonatal, 4","acronym":"PNDM4","description":"A form of permanent neonatal diabetes mellitus, a type of diabetes characterized by onset of persistent hyperglycemia within the first six months of life. Initial clinical manifestations include intrauterine growth retardation, hyperglycemia, glycosuria, osmotic polyuria, severe dehydration, and failure to thrive. PNDM4 transmission pattern is consistent with autosomal dominant or autosomal recessive inheritance.","omim":"618858"},{"name":"Maturity-onset diabetes of the young 10","acronym":"MODY10","description":"A form of diabetes that is characterized by an autosomal dominant mode of inheritance, onset in childhood or early adulthood (usually before 25 years of age), a primary defect in insulin secretion and frequent insulin-independence at the beginning of the disease.","omim":"613370"}],"pdb_structure_count":384,"example_pdb_ids":["1A7F","1AI0","1AIY","1B9E","1BEN"],"source_url":"https://www.uniprot.org/uniprotkb/P01308/entry","other_matches":[{"accession":"P06213","protein_name":"Insulin receptor","gene":"INSR","organism":"Homo sapiens","source_url":"https://www.uniprot.org/uniprotkb/P06213/entry"},{"accession":"Q9Y5Q6","protein_name":"Insulin-like peptide INSL5","gene":"INSL5","organism":"Homo sapiens","source_url":"https://www.uniprot.org/uniprotkb/Q9Y5Q6/entry"},{"accession":"P51460","protein_name":"Insulin-like 3","gene":"INSL3","organism":"Homo sapiens","source_url":"https://www.uniprot.org/uniprotkb/P51460/entry"},{"accession":"P14735","protein_name":"Insulin-degrading enzyme","gene":"IDE","organism":"Homo sapiens","source_url":"https://www.uniprot.org/uniprotkb/P14735/entry"}],"source":"UniProtKB/Swiss-Prot (reviewed entries)"},"gene":{"found":true,"query":"insulin","matched_as":"full_name","gene_id":3630,"symbol":"INS","full_name":"insulin","aliases":["IDDM","IDDM1","IDDM2","ILPR","IRDN","MODY10","PNDM4"],"organism":"Homo sapiens","taxon_id":9606,"chromosome":"11","map_location":"11p15.5","exon_count":3,"summary":"This gene encodes insulin, a peptide hormone that plays a vital role in the regulation of carbohydrate and lipid metabolism. After removal of the precursor signal peptide, proinsulin is post-translationally cleaved into three peptides: the B chain and A chain peptides, which are covalently linked via two disulfide bonds to form insulin, and C-peptide. Binding of insulin to the insulin receptor (INSR) stimulates glucose uptake. A multitude of mutant alleles with phenotypic effects have been identified, including insulin-dependent diabetes mellitus, permanent neonatal diabetes diabetes mellitus, maturity-onset diabetes of the young type 10 and hyperproinsulinemia. There is a read-through gene, INS-IGF2, which overlaps with this gene at the 5' region and with the IGF2 gene at the 3' region. [provided by RefSeq, May 2020]","omim_ids":["176730"],"source_url":"https://www.ncbi.nlm.nih.gov/gene/3630","pubmed_article_count":1035,"pubmed_url":"https://pubmed.ncbi.nlm.nih.gov/?linkname=gene_pubmed&from_uid=3630","other_matches":[],"source":"NCBI Gene"}},"/api/biology?q=insulin+receptor&organism=human":{"protein":{"found":true,"query":"insulin receptor","matched_as":"protein_name","accession":"P06213","entry_name":"INSR_HUMAN","protein_name":"Insulin receptor","alternative_names":[],"gene":"INSR","gene_synonyms":[],"organism":"Homo sapiens","taxon_id":9606,"length_aa":1382,"function":"Receptor tyrosine kinase which mediates the pleiotropic actions of insulin. Binding of insulin leads to phosphorylation of several intracellular substrates, including, insulin receptor substrates (IRS1, 2, 3, 4), SHC, GAB1, CBL and other signaling intermediates. Each of these phosphorylated proteins serve as docking proteins for other signaling proteins that contain Src-homology-2 domains (SH2 domain) that specifically recognize different phosphotyrosine residues, including the p85 regulatory subunit of PI3K and SHP2. Phosphorylation of IRSs proteins lead to the activation of two main signaling pathways: the PI3K-AKT/PKB pathway, which is responsible for most of the metabolic actions of insulin, and the Ras-MAPK pathway, which regulates expression of some genes and cooperates with the PI3K pathway to control cell growth and differentiation. Binding of the SH2 domains of PI3K to phosphotyrosines on IRS1 leads to the activation of PI3K and the generation of phosphatidylinositol-(3, 4, 5)-triphosphate (PIP3), a lipid second messenger, which activates several PIP3-dependent serine/threonine kinases, such as PDPK1 and subsequently AKT/PKB. The net effect of this pathway is to produce a...","function_pubmed_ids":["12138094","16831875"],"function_citation_count":2,"subcellular_locations":["Cell membrane","Late endosome","Lysosome"],"diseases":[{"name":"Rabson-Mendenhall syndrome","acronym":"RMS","description":"Severe insulin resistance syndrome characterized by insulin-resistant diabetes mellitus with pineal hyperplasia and somatic abnormalities. Typical features include coarse, senile-appearing facies, dental and skin abnormalities, abdominal distension, and phallic enlargement. Inheritance is autosomal recessive.","omim":"262190"},{"name":"Leprechaunism","acronym":"LEPRCH","description":"Represents the most severe form of insulin resistance syndrome, characterized by intrauterine and postnatal growth retardation and death in early infancy. Inheritance is autosomal recessive.","omim":"246200"},{"name":"Type 2 diabetes mellitus","acronym":"T2D","description":"A multifactorial disorder of glucose homeostasis caused by a lack of sensitivity to insulin. Affected individuals usually have an obese body habitus and manifestations of a metabolic syndrome characterized by diabetes, insulin resistance, hypertension and hypertriglyceridemia. The disease results in long-term complications that affect the eyes, kidneys, nerves, and blood vessels.","omim":"125853"},{"name":"Hyperinsulinemic hypoglycemia, familial, 5","acronym":"HHF5","description":"A form of hyperinsulinemic hypoglycemia, a clinically and genetically heterogeneous disorder characterized by inappropriate insulin secretion from the pancreatic beta-cells in the presence of low blood glucose levels. HHF5 clinical features include loss of consciousness due to hypoglycemia and hypoglycemic seizures. HHF5 inheritance is autosomal dominant.","omim":"609968"},{"name":"Insulin-resistant diabetes mellitus with acanthosis nigricans type A","acronym":"IRAN type A","description":"Characterized by the association of severe insulin resistance (manifested by marked hyperinsulinemia and a failure to respond to exogenous insulin) with the skin lesion acanthosis nigricans and ovarian hyperandrogenism in adolescent female subjects. Women frequently present with hirsutism, acne, amenorrhea or oligomenorrhea, and virilization. This syndrome is different from the type B that has been demonstrated to be secondary to the presence of circulating autoantibodies against the insulin receptor.","omim":"610549"}],"pdb_structure_count":93,"example_pdb_ids":["1GAG","1I44","1IR3","1IRK","1P14"],"source_url":"https://www.uniprot.org/uniprotkb/P06213/entry","other_matches":[{"accession":"P14616","protein_name":"Insulin receptor-related protein","gene":"INSRR","organism":"Homo sapiens","source_url":"https://www.uniprot.org/uniprotkb/P14616/entry"},{"accession":"Q9Y4H2","protein_name":"Insulin receptor substrate 2","gene":"IRS2","organism":"Homo sapiens","source_url":"https://www.uniprot.org/uniprotkb/Q9Y4H2/entry"},{"accession":"P35568","protein_name":"Insulin receptor substrate 1","gene":"IRS1","organism":"Homo sapiens","source_url":"https://www.uniprot.org/uniprotkb/P35568/entry"},{"accession":"Q8TEW6","protein_name":"Docking protein 4","gene":"DOK4","organism":"Homo sapiens","source_url":"https://www.uniprot.org/uniprotkb/Q8TEW6/entry"}],"source":"UniProtKB/Swiss-Prot (reviewed entries)"},"gene":{"found":true,"query":"insulin receptor","matched_as":"full_name","gene_id":3643,"symbol":"INSR","full_name":"insulin receptor","aliases":["CD220","HHF5"],"organism":"Homo sapiens","taxon_id":9606,"chromosome":"19","map_location":"19p13.2","exon_count":22,"summary":"This gene encodes a member of the receptor tyrosine kinase family of proteins. The encoded preproprotein is proteolytically processed to generate alpha and beta subunits that form a heterotetrameric receptor. Binding of insulin or other ligands to this receptor activates the insulin signaling pathway, which regulates glucose uptake and release, as well as the synthesis and storage of carbohydrates, lipids and protein. Mutations in this gene underlie the inherited severe insulin resistance syndromes including type A insulin resistance syndrome, Donohue syndrome and Rabson-Mendenhall syndrome. Alternative splicing results in multiple transcript variants. [provided by RefSeq, Oct 2015]","omim_ids":["147670"],"source_url":"https://www.ncbi.nlm.nih.gov/gene/3643","pubmed_article_count":1030,"pubmed_url":"https://pubmed.ncbi.nlm.nih.gov/?linkname=gene_pubmed&from_uid=3643","other_matches":[],"source":"NCBI Gene"}},"/api/biology?q=EGFR&organism=human":{"protein":{"found":true,"query":"EGFR","matched_as":"gene_symbol","accession":"P00533","entry_name":"EGFR_HUMAN","protein_name":"Epidermal growth factor receptor","alternative_names":["Proto-oncogene c-ErbB-1","Receptor tyrosine-protein kinase erbB-1"],"gene":"EGFR","gene_synonyms":["ERBB","ERBB1","HER1"],"organism":"Homo sapiens","taxon_id":9606,"length_aa":1210,"function":"Receptor tyrosine kinase binding ligands of the EGF family and activating several signaling cascades to convert extracellular cues into appropriate cellular responses. Known ligands include EGF, TGFA/TGF-alpha, AREG, epigen/EPGN, BTC/betacellulin, epiregulin/EREG and HBEGF/heparin-binding EGF. Ligand binding triggers receptor homo- and/or heterodimerization and autophosphorylation on key cytoplasmic residues. The phosphorylated receptor recruits adapter proteins like GRB2 which in turn activates complex downstream signaling cascades. Activates at least 4 major downstream signaling cascades including the RAS-RAF-MEK-ERK, PI3 kinase-AKT, PLCgamma-PKC and STATs modules. May also activate the NF-kappa-B signaling cascade. Also directly phosphorylates other proteins like RGS16, activating its GTPase activity and probably coupling the EGF receptor signaling to the G protein-coupled receptor signaling. Also phosphorylates MUC1 and increases its interaction with SRC and CTNNB1/beta-catenin. Positively regulates cell migration via interaction with CCDC88A/GIV which retains EGFR at the cell membrane following ligand stimulation, promoting EGFR signaling which triggers cell migration. Acts...","function_pubmed_ids":["10026169","10805725","11116146","11483589","11602604","12297049","12297050","12620237","12873986","15374980"],"function_citation_count":29,"subcellular_locations":["Cell membrane","Endoplasmic reticulum membrane","Golgi apparatus membrane","Nucleus membrane","Endosome","Endosome membrane","Nucleus","Secreted"],"diseases":[{"name":"Lung cancer","acronym":"LNCR","description":"A common malignancy affecting tissues of the lung. The most common form of lung cancer is non-small cell lung cancer (NSCLC) that can be divided into 3 major histologic subtypes: squamous cell carcinoma, adenocarcinoma, and large cell lung cancer. NSCLC is often diagnosed at an advanced stage and has a poor prognosis.","omim":"211980"},{"name":"Neonatal nephrocutaneous inflammatory syndrome","acronym":"NNCIS","description":"An autosomal recessive disorder characterized by intrauterine growth retardation, premature birth, fragile skin, recurrent skin infections and sepsis, failure to thrive, nephrocalcinosis, and nephromegaly with tubular dysfunction. Some patients have chronic diarrhea, and necrotizing enterocolitis.","omim":"616069"}],"pdb_structure_count":388,"example_pdb_ids":["1IVO","1M14","1M17","1MOX","1NQL"],"source_url":"https://www.uniprot.org/uniprotkb/P00533/entry","other_matches":[],"source":"UniProtKB/Swiss-Prot (reviewed entries)"},"gene":{"found":true,"query":"EGFR","matched_as":"symbol","gene_id":1956,"symbol":"EGFR","full_name":"epidermal growth factor receptor","aliases":["ERBB","ERBB1","ERRP","HER1","NISBD2","NNCIS","PIG61","mENA"],"organism":"Homo sapiens","taxon_id":9606,"chromosome":"7","map_location":"7p11.2","exon_count":32,"summary":"The protein encoded by this gene is a transmembrane glycoprotein that is a member of the protein kinase superfamily. This protein is a receptor for members of the epidermal growth factor family. EGFR is a cell surface protein that binds to epidermal growth factor, thus inducing receptor dimerization and tyrosine autophosphorylation leading to cell proliferation. Mutations in this gene are associated with lung cancer. EGFR is a component of the cytokine storm which contributes to a severe form of Coronavirus Disease 2019 (COVID-19) resulting from infection with severe acute respiratory syndrome coronavirus-2 (SARS-CoV-2). [provided by RefSeq, Jul 2020]","omim_ids":["131550"],"source_url":"https://www.ncbi.nlm.nih.gov/gene/1956","pubmed_article_count":20322,"pubmed_url":"https://pubmed.ncbi.nlm.nih.gov/?linkname=gene_pubmed&from_uid=1956","other_matches":[],"source":"NCBI Gene"}}};
+function sampleResult(endpoint, options) {
+  const url = new URL(endpoint, "https://chemstack.invalid");
+  const query = url.searchParams.get("q") || "";
+  const organism = url.searchParams.get("organism") || "human";
+  const params = new URLSearchParams({q: query});
+  if (url.pathname === "/api/biology") params.set("organism", organism);
+  const key = url.pathname + "?" + params.toString();
+  if (options?.signal?.aborted) throw options.signal.reason;
+  if (Object.hasOwn(recordedSamples, key)) return structuredClone(recordedSamples[key]);
+  const missing = {found: false, temporary: true, message: "This example was not saved for offline review. Use the live local gallery for other lookups."};
+  if (url.pathname === "/api/compound") return {lookup: missing};
+  if (url.pathname === "/api/biology") return {protein: missing, gene: missing};
+  return missing;
+}
+
+const mcpUrl = recordedPreview ? "https://chemstack.vercel.app/mcp" : location.origin + "/mcp";
 $("s-url").textContent = mcpUrl;
 $("s-claude").textContent = `claude mcp add --transport http chemstack ${mcpUrl}`;
 $("s-json").textContent = JSON.stringify({mcpServers: {chemstack: {type: "http", url: mcpUrl}}}, null, 2);
-$("copy-url").onclick = () => navigator.clipboard.writeText(mcpUrl).then(() => { $("copy-url").textContent = "Copied"; setTimeout(() => $("copy-url").textContent = "Copy", 1500); });
+$("copy-url").onclick = async () => {
+  const status = $("copy-status");
+  try {
+    await navigator.clipboard.writeText(mcpUrl);
+    status.hidden = true;
+    $("copy-url").textContent = "Copied";
+    $("copy-url").setAttribute("aria-label", "MCP endpoint copied");
+    setTimeout(() => {
+      $("copy-url").textContent = "Copy";
+      $("copy-url").setAttribute("aria-label", "Copy MCP endpoint");
+    }, 1500);
+  } catch {
+    status.hidden = false;
+    status.textContent = "Copy failed. Select and copy the endpoint above.";
+  }
+};
 
-document.querySelectorAll("nav.tabs button").forEach((b) => b.onclick = () => {
-  document.querySelectorAll("nav.tabs button").forEach((x) => x.classList.toggle("active", x === b));
-  document.querySelectorAll("section.tab").forEach((s) => s.classList.toggle("active", s.id === "tab-" + b.dataset.tab));
-});
-document.querySelectorAll(".examples a").forEach((a) => a.onclick = () => {
-  $(a.dataset.fill).value = a.textContent;
-  $(a.dataset.fill).closest("form").requestSubmit();
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+function selectTab(tab) {
+  for (const item of tabs) {
+    const selected = item === tab;
+    item.setAttribute("aria-selected", String(selected));
+    item.tabIndex = selected ? 0 : -1;
+    $(item.getAttribute("aria-controls")).hidden = !selected;
+  }
+}
+
+for (const [index, tab] of tabs.entries()) {
+  tab.addEventListener("click", () => selectTab(tab));
+  tab.addEventListener("keydown", (event) => {
+    const targets = {
+      ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    };
+    const target = tabs[targets[event.key]];
+    if (!target) return;
+    event.preventDefault();
+    selectTab(target);
+    target.focus();
+  });
+}
+
+$("open-connect").onclick = () => {
+  const tab = $("tool-connect");
+  selectTab(tab);
+  tab.focus({preventScroll: true});
+  $("workspace").scrollIntoView();
+};
+
+document.querySelectorAll(".examples button").forEach((button) => button.onclick = () => {
+  const input = $(button.dataset.fill);
+  input.value = button.textContent;
+  input.form.requestSubmit();
 });
 
 async function call(url, opts) {
+  if (recordedPreview) return sampleResult(url, opts);
   const r = await fetch(url, opts);
   return r.json();
 }
 
 function busy(form, on) { form.querySelectorAll("button").forEach((b) => b.disabled = on); }
 
-$("f-compound").onsubmit = async (e) => {
-  e.preventDefault();
-  const q = $("c-q").value.trim(); if (!q) return;
-  const out = $("o-compound"); busy(e.target, true); out.innerHTML = loading("Asking PubChem…");
+function hazardEvidence(safety) {
+  if (!safety?.has_ghs_data) {
+    return `<p>${esc(safety?.summary || safety?.message || "No GHS classification was returned.")}</p>
+      <div class="source">${link("Open PubChem GHS records", safety?.source_url)}</div>`;
+  }
+
+  const records = safety.sources || [];
+  const codes = safety.all_hazards || [];
+  const leadCode = safety.main_hazards?.[0]?.code;
+  const initial = codes.findIndex(item => item.code === leadCode);
+  const verdicts = records.map(record => `<div class="verdict" data-kind="${esc(record.signal_word?.toLowerCase())}">
+    <b>${esc(record.signal_word || "No signal word")}</b><span>${esc(record.source)}</span>
+    ${codes.length ? `<span class="trace-marker" data-source="${esc(record.source)}"></span>` : ""}
+  </div>`).join("");
+  const matrix = records.map(record => `<tr><td>${esc(record.source)}</td><td>${signalBadge(record.signal_word)}</td>
+    <td>${esc((record.hazard_codes || []).join(", ") || "None listed")}</td></tr>`).join("");
+  const controls = codes.map((item, index) => `<button type="button" data-code-index="${index}" aria-pressed="false" aria-controls="code-inspector">${esc(item.code)}</button>`).join("");
+
+  return `${verdicts ? `<div class="source-verdicts">${verdicts}</div>` : ""}
+    ${codes.length ? `<h3 id="code-filter-title">Trace a hazard code</h3>
+      <div class="code-filter" role="group" aria-labelledby="code-filter-title" data-initial="${Math.max(0, initial)}">${controls}</div>
+      <div class="code-inspector" id="code-inspector" role="status"></div>` : ""}
+    <div class="source">${link("Open PubChem GHS records", safety.source_url)}</div>
+    <p class="note">${esc(safety.disclaimer || "")}</p>
+    ${records.length ? `<details class="full-sources"><summary>All source records</summary>
+      <p class="note">${esc(safety.summary)}</p>
+      <div class="table-scroll" role="region" aria-label="Hazards by source" tabindex="0"><table>
+        <thead><tr><th scope="col">Source</th><th scope="col">Signal word</th><th scope="col">Hazard codes</th></tr></thead>
+        <tbody>${matrix}</tbody></table></div></details>` : ""}`;
+}
+
+function wireEvidence(container, codes) {
+  const group = container.querySelector(".code-filter");
+  if (!group) return;
+  const buttons = [...group.querySelectorAll("button")];
+  const inspector = $("code-inspector");
+  const markers = [...container.querySelectorAll(".trace-marker")];
+
+  function activate(index) {
+    const item = codes[index];
+    const reportedBy = (item.reported_by || []).join(", ");
+    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+    const reportingSources = new Set(item.reported_by || []);
+    for (const marker of markers) {
+      const reports = reportingSources.has(marker.dataset.source);
+      marker.dataset.reports = String(reports);
+      marker.textContent = reports ? `Reports ${item.code}` : `${item.code} not listed`;
+    }
+    inspector.innerHTML = `<strong>${esc(item.code)} · ${esc(item.statement || "See the source record for the statement.")}</strong>
+      <div class="code-attribution">
+        ${Number.isFinite(item.echa_percent) ? `<span class="code-rate">ECHA notification ratio: ${esc(item.echa_percent)}%</span>` : ""}
+        ${reportedBy ? `<span>Reported by ${esc(reportedBy)}</span>` : ""}
+      </div>`;
+  }
+
+  for (const button of buttons) {
+    button.addEventListener("click", () => activate(Number(button.dataset.codeIndex)));
+  }
+  activate(Number(group.dataset.initial));
+}
+
+let compoundRequest;
+
+$("f-compound").onsubmit = async (event) => {
+  event.preventDefault();
+  const query = $("c-q").value.trim();
+  if (!query) return;
+
+  compoundRequest?.abort();
+  const request = new AbortController();
+  compoundRequest = request;
+
+  const out = $("o-compound");
+  busy(event.target, true);
+  out.innerHTML = loading("Asking PubChem…");
   try {
-    const d = await call(`/api/compound?q=${encodeURIComponent(q)}`);
-    const L = d.lookup;
-    if (!L || !L.found) { out.innerHTML = notFound(L || d); return; }
-    const P = d.properties, S = d.safety, lip = P.lipinski_rule_of_5;
-    const sources = (S.sources || []).map((s) => `<tr><td>${esc(s.source)}</td><td>${signalBadge(s.signal_word)}</td><td>${esc(s.hazard_codes.join(", ") || "none")}</td></tr>`).join("");
-    out.innerHTML = `<div class="card">
-      <h2>${esc(L.name)} <span class="meta">· PubChem CID ${esc(L.cid)}</span></h2>
-      <div class="meta">${esc(L.iupac_name)}</div>
-      <div class="stats">
-        <div class="stat"><b>${esc(L.molecular_formula)}</b><span>Formula</span></div>
-        <div class="stat"><b>${na(L.molecular_weight_g_per_mol)}</b><span>g/mol</span></div>
-        <div class="stat"><b>${esc((L.cas_numbers || [])[0] || "n/a")}</b><span>CAS</span></div>
-        <div class="stat"><b>${na(P.xlogp)}</b><span>XLogP</span></div>
-        <div class="stat"><b>${na(P.tpsa_angstrom2)}</b><span>TPSA (Å²)</span></div>
-        <div class="stat"><b>${na(P.h_bond_donors)} / ${na(P.h_bond_acceptors)}</b><span>H bond donors / acceptors</span></div>
+    const result = await call(`/api/compound?q=${encodeURIComponent(query)}`, {signal: request.signal});
+    if (compoundRequest !== request) return;
+    const {lookup, properties, safety} = result;
+    if (!lookup?.found) {
+      out.innerHTML = notFound(lookup || result);
+      return;
+    }
+
+    const lipinski = properties?.lipinski_rule_of_5;
+    out.innerHTML = `<article class="card case-file" aria-labelledby="case-name">
+      <header class="case-top">
+        <div><h2 id="case-name">${esc(lookup.name)}</h2><div class="meta">${esc(lookup.iupac_name)}</div></div>
+        <div class="case-index"><span>PubChem CID</span><b>${esc(lookup.cid)}</b></div>
+      </header>
+      <div class="case-body">
+        <section class="case-evidence" aria-labelledby="hazard-title">
+          <h3 id="hazard-title">GHS classifications by source</h3>
+          ${hazardEvidence(safety)}
+        </section>
+        <section class="case-properties" aria-labelledby="properties-title">
+          <h3 id="properties-title">Compound properties</h3>
+          <div class="stats">
+            <div class="stat"><b>${na(lookup.molecular_formula)}</b><span>Formula</span></div>
+            <div class="stat"><b>${na(lookup.molecular_weight_g_per_mol)}</b><span>g/mol</span></div>
+            <div class="stat"><b>${na(lookup.cas_numbers?.[0])}</b><span>CAS</span></div>
+            <div class="stat"><b>${na(properties?.xlogp)}</b><span>XLogP</span></div>
+            <div class="stat"><b>${na(properties?.tpsa_angstrom2)}</b><span>TPSA (Å²)</span></div>
+            <div class="stat"><b>${na(properties?.h_bond_donors)} / ${na(properties?.h_bond_acceptors)}</b><span>H bond donors / acceptors</span></div>
+          </div>
+          <p class="meta">SMILES <code>${esc(lookup.smiles)}</code></p>
+          ${lipinski ? `<h3>Drug likeness</h3><p><span class="badge ${lipinski.violations <= 1 ? "b-good" : "b-warn"}">${esc(lipinski.verdict)}</span></p>` : ""}
+          <div class="source">${link("Open PubChem compound page", lookup.source_url)}</div>
+          ${raw(result)}
+        </section>
       </div>
-      <p class="meta" style="margin-top:10px">SMILES <code>${esc(L.smiles)}</code></p>
-      <h3>Drug likeness</h3>
-      <p>Lipinski rule of 5: <span class="badge ${lip.violations <= 1 ? "b-good" : "b-bad"}">${esc(lip.verdict)}</span></p>
-      <h3>Safety (GHS)</h3>
-      <p>${signalBadge(S.signal_word)} ${esc(S.summary)}</p>
-      ${sources ? `<table><tr><th>Source</th><th>Signal word</th><th>Hazard codes</th></tr>${sources}</table>` : ""}
-      <p class="note">${esc(S.disclaimer || "")}</p>
-      <div class="source">Sources: ${link("PubChem compound page", L.source_url)}${link("PubChem GHS section", S.source_url)}</div>
-      ${raw(d)}
-    </div>`;
-  } catch (err) { out.innerHTML = notFound({message: "The request failed. Please try again."}); }
-  finally { busy(e.target, false); }
+    </article>`;
+    wireEvidence(out, safety?.all_hazards || []);
+  } catch {
+    if (compoundRequest === request) out.innerHTML = notFound({message: "The request failed. Please try again."});
+  } finally {
+    if (compoundRequest === request) busy(event.target, false);
+  }
 };
 
 function proteinCard(p) {
@@ -268,6 +989,10 @@ function analysisCard(d) {
     // SVG comes from RDKit inside our own sandbox, drawn from validated molecules.
     body = `<div class="mols">` + (d.images || []).map((i) => `<figure>${i.svg}<figcaption>${esc(i.label)}</figcaption></figure>`).join("") + `</div>`;
   }
+  if (body.includes("<table>")) {
+    body = body.replace("<table>", '<div class="table-scroll" tabindex="0" role="region" aria-label="Analysis results"><table>')
+      .replace("</table>", "</table></div>");
+  }
   const extra = [];
   if ((d.unresolved || []).length) extra.push("Not found in PubChem: " + d.unresolved.map((u) => esc(u.input)).join(", "));
   if ((d.parse_errors || []).length) extra.push("Could not parse: " + d.parse_errors.map((p) => esc(p.label)).join(", "));
@@ -303,7 +1028,254 @@ $("warm").onclick = async () => {
   finally { $("warm").disabled = false; }
 };
 
+const briefSteps = [...document.querySelectorAll("[data-brief-step]")];
+const briefOutput = $("brief-output");
+const briefAnnouncement = $("brief-announcement");
+const aspirinEndpoint = "/api/compound?q=aspirin";
+const savedAspirin = sampleResult(aspirinEndpoint);
+let briefResult;
+let briefStep = 0;
+let briefCode;
+
+function receiptBySource(result, code) {
+  const safety = result.safety;
+  const sources = (safety?.sources || []).map(record =>
+    `${record.source}: ${record.signal_word || "No signal word listed"}`);
+  return [
+    `${result.lookup.name} · PubChem CID ${result.lookup.cid}`,
+    ...sources,
+    ...(code ? [`${code.code}: ${code.statement || "See PubChem for the statement."}`,
+      `Reported by: ${(code.reported_by || []).join(", ") || "No source listed"}`] : []),
+    ...(Number.isFinite(code?.echa_percent) ? [`ECHA notification ratio: ${code.echa_percent}%`] : []),
+    ...(safety?.source_url ? [`PubChem GHS records: ${safety.source_url}`] : []),
+    `PubChem compound record: ${result.lookup.source_url}`,
+    safety?.disclaimer,
+  ].filter(Boolean).join("\n");
+}
+
+function showBriefStep(step, moveFocus = true) {
+  if (!briefResult) return;
+  briefStep = step;
+  briefSteps.forEach((button, index) => {
+    button.disabled = false;
+    if (index === step) button.setAttribute("aria-current", "step");
+    else button.removeAttribute("aria-current");
+  });
+  $("brief-controls").hidden = step === 2;
+  $("brief-next").textContent = step === 0 ? "Compare sources" : "Verify the evidence";
+
+  const {lookup, safety} = briefResult;
+  if (step === 0) {
+    briefOutput.innerHTML = `<h3 id="brief-stage-title" tabindex="-1">${esc(lookup.name)}</h3>
+      <p>${esc(lookup.iupac_name)}</p>
+      <dl class="brief-metrics">
+        <div><dt>PubChem CID</dt><dd>${esc(lookup.cid)}</dd></div>
+        <div><dt>Formula</dt><dd>${na(lookup.molecular_formula)}</dd></div>
+        <div><dt>Molecular weight (g/mol)</dt><dd>${na(lookup.molecular_weight_g_per_mol)}</dd></div>
+      </dl>`;
+  } else if (step === 1) {
+    const records = safety?.sources || [];
+    const codes = safety?.all_hazards || [];
+    const stricter = new Set(safety?.stricter_sources || []);
+    const featured = codes.find(item => item.code === "H360" && item.reported_by?.length &&
+      item.reported_by.every(source => stricter.has(source)));
+    const chosen = codes.find(item => item.code === briefCode) || featured ||
+      codes.find(item => item.code === safety?.main_hazards?.[0]?.code) || codes[0];
+    briefCode = chosen?.code;
+    briefOutput.innerHTML = `<h3 id="brief-stage-title" tabindex="-1">Compare source classifications</h3>
+      ${records.length ? `<div class="brief-verdicts">${records.map(record => `<div class="brief-verdict" data-kind="${esc(record.signal_word?.toLowerCase())}">
+        <b>${esc(record.signal_word || "No signal word listed")}</b><span>${esc(record.source)}</span>
+        ${codes.length ? `<span class="brief-report" data-source="${esc(record.source)}"></span>` : ""}
+      </div>`).join("")}</div>` : `<p>${esc(safety?.message || "No GHS classifications were returned.")}</p>`}
+      ${codes.length ? `<div class="brief-codes" role="group" aria-label="Trace a hazard code">${codes.map((item, index) => `<button type="button" data-demo-code="${index}" aria-pressed="false" aria-controls="brief-trace">${esc(item.code)}</button>`).join("")}</div>
+        <div id="brief-trace" class="brief-trace" role="status"></div>` : ""}`;
+
+    if (chosen) {
+      const buttons = [...briefOutput.querySelectorAll("[data-demo-code]")];
+      const markers = [...briefOutput.querySelectorAll(".brief-report")];
+      function showCode(code) {
+        briefCode = code.code;
+        const reporting = new Set(code.reported_by || []);
+        for (const marker of markers) {
+          const reports = reporting.has(marker.dataset.source);
+          marker.dataset.reports = String(reports);
+          marker.textContent = reports ? `Reports ${code.code}` : `${code.code} not listed`;
+        }
+        buttons.forEach((button, index) =>
+          button.setAttribute("aria-pressed", String(codes[index] === code)));
+        $("brief-trace").innerHTML = `${esc(code.code)} · ${esc(code.statement || "See PubChem for the statement.")}
+          <p>${code.reported_by?.length ? `Reported by ${esc(code.reported_by.join(", "))}.` : ""}
+          ${Number.isFinite(code.echa_percent) ? ` ECHA notification ratio: ${esc(code.echa_percent)}%.` : ""}</p>`;
+      }
+
+      buttons.forEach((button, index) => button.addEventListener("click", () => showCode(codes[index])));
+      showCode(chosen);
+    }
+  } else {
+    const selected = safety?.all_hazards?.find(item => item.code === briefCode);
+    const receipt = receiptBySource(briefResult, selected);
+    briefOutput.innerHTML = `<h3 id="brief-stage-title" tabindex="-1">Verify against PubChem</h3>
+      <p>Open the underlying records or copy a short evidence receipt with the source links.</p>
+      <div class="brief-links">
+        ${link("GHS classifications", safety?.source_url)}
+        ${link("Compound record", lookup.source_url)}
+      </div>
+      <button id="copy-brief" class="go" type="button">Copy evidence receipt</button>
+      <details id="show-receipt"><summary>Read the receipt</summary><pre class="receipt-text">${esc(receipt)}</pre></details>`;
+    $("copy-brief").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(receipt);
+        $("copy-brief").textContent = "Receipt copied";
+        briefAnnouncement.textContent = "Evidence receipt copied.";
+      } catch {
+        $("show-receipt").open = true;
+        briefAnnouncement.textContent = "Copy is unavailable. The evidence receipt is open for manual copying.";
+      }
+    };
+  }
+  if (moveFocus) $("brief-stage-title").focus();
+}
+
+for (const button of briefSteps) {
+  button.onclick = () => showBriefStep(Number(button.dataset.briefStep));
+}
+$("brief-next").onclick = () => showBriefStep(briefStep + 1);
+$("run-brief").onclick = async () => {
+  const start = $("run-brief");
+  start.disabled = true;
+  briefResult = null;
+  briefSteps.forEach((button, index) => {
+    button.disabled = true;
+    if (index === 0) button.setAttribute("aria-current", "step");
+    else button.removeAttribute("aria-current");
+  });
+  $("brief-controls").hidden = true;
+  $("brief-live").textContent = "Fetching";
+  briefAnnouncement.textContent = recordedPreview ? "Loading the saved aspirin record." : "Fetching aspirin from PubChem.";
+  briefOutput.innerHTML = '<div class="brief-empty"><h3>Looking up aspirin…</h3></div>';
+
+  try {
+    const result = await call(aspirinEndpoint, {signal: AbortSignal.timeout(18000)});
+    if (!result?.lookup?.found) throw new Error("Aspirin lookup unavailable");
+    briefResult = result;
+    briefCode = undefined;
+    $("brief-live").textContent = recordedPreview ? "Saved PubChem result" : "PubChem result";
+    briefAnnouncement.textContent = "Aspirin record loaded. Showing source comparisons.";
+    showBriefStep(1);
+  } catch {
+    if (savedAspirin.lookup?.found) {
+      briefResult = savedAspirin;
+      $("brief-live").textContent = "Live unavailable · Saved result";
+      showBriefStep(1);
+      briefAnnouncement.textContent = "PubChem lookup unavailable. Showing the saved result.";
+    } else {
+      $("brief-live").textContent = "Unavailable";
+      briefOutput.innerHTML = '<div class="brief-empty"><h3>PubChem lookup unavailable</h3><p>Run the check again to retry.</p></div>';
+      briefAnnouncement.textContent = "PubChem lookup unavailable.";
+    }
+  } finally {
+    start.disabled = false;
+  }
+};
+
+
+const map = $("source-map");
+const context = map.getContext("2d");
+
+function drawNetwork() {
+  const {width, height} = map.getBoundingClientRect();
+  if (!context || !width || !height) return;
+
+  const density = Math.min(devicePixelRatio || 1, 2);
+  map.width = Math.round(width * density);
+  map.height = Math.round(height * density);
+  context.scale(density, density);
+
+  const cx = width * .52;
+  const cy = height * .51;
+  const radius = Math.min(width * .24, height * .345);
+  const tilt = -.28;
+  const depth = .33;
+
+  function project(x, y, z) {
+    const v = y * Math.cos(depth) - z * Math.sin(depth);
+    return [cx + x * Math.cos(tilt) - v * Math.sin(tilt),
+      cy + x * Math.sin(tilt) + v * Math.cos(tilt)];
+  }
+
+  function track(point, color, lineWidth = 1) {
+    context.beginPath();
+    for (let n = 0; n <= 100; n++) {
+      const [x, y] = point(n * Math.PI / 50);
+      if (n === 0) context.moveTo(x, y);
+      else context.lineTo(x, y);
+    }
+    context.lineWidth = lineWidth;
+    context.strokeStyle = color;
+    context.stroke();
+  }
+
+  const glow = context.createRadialGradient(cx, cy, 0, cx, cy, radius * 1.7);
+  glow.addColorStop(0, "#257d5755");
+  glow.addColorStop(.68, "#21755328");
+  glow.addColorStop(1, "#21755300");
+  context.fillStyle = glow;
+  context.fillRect(0, 0, width, height);
+
+  for (let i = 1; i < 13; i++) {
+    const phi = i * Math.PI / 13;
+    track(t => project(radius * Math.sin(phi) * Math.cos(t), radius * Math.cos(phi),
+      radius * Math.sin(phi) * Math.sin(t)), i === 6 ? "#a7ffd3a0" : "#5ccda665");
+  }
+  for (let i = 0; i < 12; i++) {
+    const theta = i * Math.PI / 12;
+    track(t => project(radius * Math.sin(t) * Math.cos(theta), radius * Math.cos(t),
+      radius * Math.sin(t) * Math.sin(theta)), "#77ddb478");
+  }
+
+  for (const [angle, size, color] of [[-.24, 1.86, "#a5f6ce43"], [.25, 1.72, "#81dbd16b"], [-.68, 1.48, "#c1f7d12d"]]) {
+    track(t => {
+      const x = radius * size * Math.cos(t);
+      const y = radius * .48 * Math.sin(t);
+      return [cx + x * Math.cos(angle) - y * Math.sin(angle), cy + x * Math.sin(angle) + y * Math.cos(angle)];
+    }, color);
+  }
+
+  const nodes = [[.19, .39, "#a5f6ce"], [.77, .26, "#eac588"], [.80, .69, "#86d9ee"]];
+  for (const [nx, ny, color] of nodes) {
+    const x = width * nx;
+    const y = height * ny;
+    const side = x < cx ? 1 : -1;
+    context.beginPath();
+    context.setLineDash([4, 4]);
+    context.moveTo(x, y);
+    context.lineTo(x + side * Math.min(35, width * .085), y);
+    context.lineTo(cx, cy);
+    context.strokeStyle = color + "90";
+    context.stroke();
+    context.setLineDash([]);
+
+    context.beginPath();
+    context.arc(x, y, 8, 0, Math.PI * 2);
+    context.strokeStyle = color + "80";
+    context.stroke();
+    context.beginPath();
+    context.arc(x, y, 3, 0, Math.PI * 2);
+    context.fillStyle = color;
+    context.fill();
+  }
+}
+
+new ResizeObserver(drawNetwork).observe(map);
+drawNetwork();
+
+if (savedAspirin.lookup?.found) {
+  briefResult = savedAspirin;
+  $("brief-live").textContent = "Saved PubChem result";
+  showBriefStep(1, false);
+}
 $("f-compound").requestSubmit();
+
 </script>
 </body>
 </html>
