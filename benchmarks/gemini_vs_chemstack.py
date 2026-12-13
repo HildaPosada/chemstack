@@ -138,6 +138,7 @@ async def generate(client, model_box: list[str | None], contents, config, candid
                     return response
                 except errors.ClientError as exc:
                     if model_box[0] is None and exc.code in (400, 403, 404):
+                        print(f"  ({name} not usable with this key: {exc.code} {str(exc)[:120]})", flush=True)
                         continue
                     raise
             raise SystemExit("None of the Gemini models are available to this API key. Set GEMINI_MODEL.")
@@ -192,7 +193,7 @@ async def ask_with_chemstack(client, model_box, candidates, session, declaration
 
 # ---------------------------------------------------------------- main
 
-async def main(limit: int | None, url: str, pause: float) -> None:
+async def main(limit: int | None, url: str, pause: float, resume: bool = False) -> None:
     from chemstack.env import load_dotenv
 
     load_dotenv()
@@ -211,10 +212,20 @@ async def main(limit: int | None, url: str, pause: float) -> None:
         rest = [r for r in rows_truth if not r["stricter_than_majority"]]
         rows_truth = (hard + rest)[:limit]
 
+    out_rows: list[dict[str, Any]] = []
+    name_file = RESULTS / ("gemini_vs_chemstack.json" if not limit else f"gemini_vs_chemstack_trial{limit}.json")
+    if resume and name_file.exists():
+        previous = json.loads(name_file.read_text())
+        if previous["summary"].get("model") and not os.environ.get("GEMINI_MODEL"):
+            os.environ["GEMINI_MODEL"] = previous["summary"]["model"]  # keep one model for the whole run
+        out_rows = [r for r in previous["rows"] if "error" not in r["plain"] and "error" not in r["chemstack"]]
+        done = {r["compound"] for r in out_rows}
+        print(f"Resuming: {len(out_rows)} compounds already done with {os.environ.get('GEMINI_MODEL')}", flush=True)
+        rows_truth = [r for r in rows_truth if r["compound"] not in done]
+
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     candidates = [os.environ["GEMINI_MODEL"]] if os.environ.get("GEMINI_MODEL") else MODELS
     model_box: list[str | None] = [None]
-    out_rows: list[dict[str, Any]] = []
     started = time.monotonic()
 
     async with streamable_http_client(url) as streams:
@@ -244,7 +255,7 @@ async def main(limit: int | None, url: str, pause: float) -> None:
                 out_rows.append(entry)
                 save(out_rows, model_box[0], truth, started, limit, partial=True)
                 p, c = entry["plain"]["score"], entry["chemstack"]["score"]
-                print(f"[{i}/{len(rows_truth)}] {name:24s} plain: majority {'ok ' if p['majority'] else 'no '} link {'ok ' if p['checkable'] else 'no '}"
+                print(f"[{len(out_rows)}/{len(out_rows) + len(rows_truth) - i}] {name:24s} plain: majority {'ok ' if p['majority'] else 'no '} link {'ok ' if p['checkable'] else 'no '}"
                       f"| chemstack: majority {'ok ' if c['majority'] else 'no '} link {'ok' if c['checkable'] else 'no'}", flush=True)
 
     save(out_rows, model_box[0], truth, started, limit, partial=False)
@@ -273,5 +284,6 @@ if __name__ == "__main__":
     parser.add_argument("--limit", type=int, default=None, help="only the first N compounds (hard cases first)")
     parser.add_argument("--url", default=DEFAULT_URL, help="ChemStack MCP endpoint")
     parser.add_argument("--pause", type=float, default=1.0, help="seconds between model calls")
+    parser.add_argument("--resume", action="store_true", help="keep compounds already saved and do the rest")
     args = parser.parse_args()
-    asyncio.run(main(args.limit, args.url, args.pause))
+    asyncio.run(main(args.limit, args.url, args.pause, args.resume))
